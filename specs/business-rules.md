@@ -21,7 +21,7 @@ están en [`acceptance-criteria.md`](acceptance-criteria.md).
 
 **RN-01 Autenticación.** El usuario inicia sesión con correo y contraseña. La contraseña se guarda solo como hash
 Argon2 (`pwdlib`) **[Propuesta]**, nunca en texto plano ni en registros. La sesión es un JWT con vencimiento
-(**[Propuesta]** 60 minutos, configurable). Credenciales inválidas, token ausente, mal firmado o vencido se rechazan
+(**[Propuesta]** 60 minutos, configurable con `JWT_EXPIRA_MINUTOS`; el secreto `JWT_SECRET`, de al menos 32 caracteres, es obligatorio y no tiene valor por defecto). El algoritmo es solo HS256. Iniciar sesión no revela si el correo existe. Credenciales inválidas, token ausente, mal firmado o vencido se rechazan
 con 401.
 
 **RN-02 Roles y permisos.** Hay dos roles: `administrador` y `vendedor`. El backend valida el rol en cada ruta (no
@@ -43,7 +43,7 @@ basta ocultar botones). Rol insuficiente: 403.
 | Ver el costo de compra | Sí | No (decisión de César, 13/12/2026), ver RN-09 |
 
 **RN-03 Usuarios.** El correo es único (sin distinguir mayúsculas). Los usuarios de demostración los crea el script de
-datos; la gestión de usuarios por API queda diferida (ver "Diferido"). Un usuario inactivo recibe **403
+datos; el comando `python -m app.crear_usuario` crea usuarios (administrador o vendedor) pidiendo la contraseña por teclado; la gestión de usuarios por API queda diferida (ver "Diferido"). Un usuario inactivo recibe **403
 `USUARIO_INACTIVO`** tanto al iniciar sesión como al usar un token anterior en cualquier ruta protegida. Nunca se
 borra un usuario con historial: se desactiva. **[Propuesta]**
 

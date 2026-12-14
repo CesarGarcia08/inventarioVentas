@@ -18,17 +18,18 @@ Reglas en [`business-rules.md`](business-rules.md) (RN-xx); modelo en [`data-mod
 {"error": {"codigo": "STOCK_INSUFICIENTE", "mensaje": "No hay stock suficiente.", "detalle": [{"variante_id": 12, "sku": "CAM-M-AZU", "solicitado": 3, "disponible": 1}]}}
 ```
 
-`mensaje` es legible para el usuario; `detalle` puede ser `null`.
+`mensaje` es legible para el usuario; `detalle` puede ser `null`. Los errores de validación (422) nunca repiten el valor enviado (puede ser una contraseña): solo el nombre del campo y el problema. Los 401 llevan el encabezado `WWW-Authenticate: Bearer`.
 
 | HTTP | Código | Cuándo |
 |---|---|---|
 | 401 | `NO_AUTENTICADO` | Falta el token |
-| 401 | `TOKEN_INVALIDO` | Token mal formado o firma incorrecta |
+| 401 | `TOKEN_INVALIDO` | Token mal formado, firma o algoritmo incorrectos, o el usuario del token ya no existe |
 | 401 | `TOKEN_VENCIDO` | Token vencido |
 | 401 | `CREDENCIALES_INVALIDAS` | Correo o contraseña incorrectos |
 | 403 | `PERMISO_DENEGADO` | El rol no puede usar la ruta |
 | 403 | `USUARIO_INACTIVO` | Usuario desactivado (al iniciar sesión o al usar un token anterior) |
-| 404 | `NO_ENCONTRADO` | El recurso no existe (`detalle` indica cuál) |
+| 404 | `NO_ENCONTRADO` | El recurso no existe (`detalle` indica cuál; en una ruta inexistente es `null`) |
+| 405 | `METODO_NO_PERMITIDO` | El método HTTP no existe para esa ruta (la respuesta incluye `Allow`) |
 | 409 | `STOCK_INSUFICIENTE` | Falta stock (venta, ajuste) |
 | 409 | `PRODUCTO_INACTIVO` | Venta de producto inactivo |
 | 409 | `SKU_DUPLICADO`, `VARIANTE_DUPLICADA`, `NOMBRE_DUPLICADO` | Violación de unicidad |
@@ -87,12 +88,16 @@ Pública. Solicitud: `{"email": "admin@percha.test", "password": "..."}`
 {"access_token": "eyJ...", "token_type": "bearer", "expira_en": 3600,
  "usuario": {"id": 1, "nombre": "Ana Pérez", "email": "admin@percha.test", "rol": "administrador"}}
 ```
+El correo se compara sin distinguir mayúsculas y sin espacios laterales; la contraseña tiene entre 1 y 256 caracteres y no se recorta. El cuerpo rechaza campos desconocidos. `USUARIO_INACTIVO` solo se devuelve si la contraseña es correcta; con contraseña incorrecta siempre es `CREDENCIALES_INVALIDAS`, igual que con un correo inexistente.
+
 Errores: 401 `CREDENCIALES_INVALIDAS`, 403 `USUARIO_INACTIVO` (también en cualquier ruta protegida con un token de un usuario desactivado), 422.
 
 ### GET /api/auth/yo
 Devuelve el usuario del token: `{"id": 1, "nombre": "Ana Pérez", "email": "...", "rol": "administrador"}`.
 
-Los usuarios (administrador y vendedor de demostración) los crea el script de datos; la gestión de usuarios por API está diferida (ver `business-rules.md`).
+Cada solicitud protegida recarga al usuario de la base: desactivarlo o cambiarle el rol se aplica de inmediato, sin esperar a que venza el token.
+
+Los usuarios se crean con el comando `python -m app.crear_usuario` (pide la contraseña por teclado; ver README) y, para la demostración, con el script de datos; la gestión de usuarios por API está diferida (ver `business-rules.md`).
 
 ## 5. M2 Catálogo y variantes
 
