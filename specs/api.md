@@ -1,0 +1,282 @@
+# API REST de Percha
+
+Contrato para backend y para el frontend, que puede construir pantallas con datos simulados siguiendo los ejemplos.
+Reglas en [`business-rules.md`](business-rules.md) (RN-xx); modelo en [`data-model.md`](data-model.md).
+
+## 1. Convenciones
+
+- Base: `/api`. JSON UTF-8. Rutas, campos y códigos de error en español. En la demo: `http://localhost:8000/api` (puerto definido en el README).
+- Autenticación: `Authorization: Bearer <token>` (JWT de `POST /api/auth/login`). Roles: `administrador` (ADM) y `vendedor` (VEN).
+- **Dinero** como texto con 2 decimales (`"45.50"`); **porcentajes** como texto (`"10.00"`). Fechas `YYYY-MM-DD`; marcas de tiempo ISO 8601 con zona (`2026-12-14T15:30:00-05:00`). Rangos `desde`/`hasta` inclusivos.
+- Paginación en listados: `?pagina=1&tamano=20` (máx. 100). Respuesta: `{"items": [...], "total": 57, "pagina": 1, "tamano": 20}`.
+- **Campos solo para ADM**: `precio_costo`, `costo_unitario`, `valor_costo` y `descuento_limitado`. Para el vendedor **no se envían** en ninguna respuesta (la clave no existe, RN-09). Limitación conocida: ver RN-09.
+- Los cuerpos de entrada rechazan campos desconocidos (422). En particular, la venta no acepta precios ni descuentos (RN-14).
+
+### Formato de error
+
+```json
+{"error": {"codigo": "STOCK_INSUFICIENTE", "mensaje": "No hay stock suficiente.", "detalle": [{"variante_id": 12, "sku": "CAM-M-AZU", "solicitado": 3, "disponible": 1}]}}
+```
+
+`mensaje` es legible para el usuario; `detalle` puede ser `null`.
+
+| HTTP | Código | Cuándo |
+|---|---|---|
+| 401 | `NO_AUTENTICADO` | Falta el token |
+| 401 | `TOKEN_INVALIDO` | Token mal formado o firma incorrecta |
+| 401 | `TOKEN_VENCIDO` | Token vencido |
+| 401 | `CREDENCIALES_INVALIDAS` | Correo o contraseña incorrectos |
+| 403 | `PERMISO_DENEGADO` | El rol no puede usar la ruta |
+| 403 | `USUARIO_INACTIVO` | Usuario desactivado (al iniciar sesión o al usar un token anterior) |
+| 404 | `NO_ENCONTRADO` | El recurso no existe (`detalle` indica cuál) |
+| 409 | `STOCK_INSUFICIENTE` | Falta stock (venta, ajuste) |
+| 409 | `PRODUCTO_INACTIVO` | Venta de producto inactivo |
+| 409 | `SKU_DUPLICADO`, `VARIANTE_DUPLICADA`, `NOMBRE_DUPLICADO` | Violación de unicidad |
+| 409 | `DEVOLUCION_EXCEDE_VENDIDO` | Más unidades de las vendidas (RN-15) |
+| 422 | `VALIDACION_FALLIDA` | Cuerpo o parámetros inválidos; `detalle` lista `{campo, problema}` (incluye motivo vacío, campos prohibidos como `stock` o `descuento`, `precio_venta < precio_costo`, fechas de promoción invertidas, artículo repetido) |
+| 422 | `SIN_DIFERENCIA` | Conteo físico igual al stock (RN-21) |
+| 503 | `ASISTENTE_NO_DISPONIBLE` | Ollama o MCP apagados (RN-26) |
+| 504 | `ASISTENTE_TIEMPO_AGOTADO` | El asistente no respondió a tiempo |
+| 500 | `ERROR_INTERNO` | Error inesperado, sin detalles internos |
+
+## 2. Resumen de rutas
+
+| Módulo | Método y ruta | ADM | VEN |
+|---|---|---|---|
+| Salud | `GET /api/salud` | público | público |
+| M1 | `POST /api/auth/login` | público | público |
+| M1 | `GET /api/auth/yo` | Sí | Sí |
+| M2 | `GET /api/categorias` | Sí | Sí |
+| M2 | `POST /api/categorias`; `PATCH /api/categorias/{id}` | Sí | 403 |
+| M2 | `GET /api/productos`; `GET /api/productos/{id}` | Sí | Sí (solo activos, sin costo) |
+| M2 | `POST /api/productos`; `PATCH /api/productos/{id}`; `POST /api/productos/{id}/variantes` | Sí | 403 |
+| M2 | `GET /api/variantes`; `GET /api/variantes/{id}` | Sí | Sí (solo activos, sin costo) |
+| M2 | `PATCH /api/variantes/{id}` | Sí | 403 |
+| M3 | `GET, POST /api/proveedores`; `PATCH /api/proveedores/{id}` | Sí | 403 |
+| M3 | `GET, POST /api/compras`; `GET /api/compras/{id}` | Sí | 403 |
+| M4 | `POST /api/ventas/calcular`; `POST /api/ventas`; `GET /api/ventas`; `GET /api/ventas/{id}` | Sí | Sí (sin costos) |
+| M4 | `POST /api/devoluciones`; `GET /api/devoluciones`; `GET /api/devoluciones/{id}` | Sí | Sí (sin costos) |
+| M5 | `GET /api/promociones/vigentes` | Sí | Sí |
+| M5 | `GET, POST /api/promociones`; `PATCH /api/promociones/{id}` | Sí | 403 |
+| M6 | `GET /api/inventario/movimientos`; `POST /api/inventario/ajustes` | Sí | 403 |
+| M7 | `GET /api/reportes/ventas-por-dia`, `/mas-vendidos`, `/valor-inventario` | Sí | 403 |
+| M7 | `GET /api/alertas-stock` | Sí | 403 |
+| M8 | `POST /api/asistente/consultas` | Sí | 403 |
+
+Todas las rutas protegidas devuelven 401 sin token válido y 403 si el rol no alcanza.
+
+## 3. Salud
+
+### GET /api/salud
+
+Solo comprueba que el backend y su base de datos responden. Sin autenticación (definido en el issue #1).
+
+- `200`: `{"estado": "ok", "base_de_datos": "disponible"}`
+- `503`: `{"estado": "degradado", "base_de_datos": "no_disponible"}`
+
+Es la única ruta que no usa el formato de error de la sección 1.
+
+## 4. M1 Usuarios y sesión
+
+### POST /api/auth/login
+
+Pública. Solicitud: `{"email": "admin@percha.test", "password": "..."}`
+
+`200`:
+```json
+{"access_token": "eyJ...", "token_type": "bearer", "expira_en": 3600,
+ "usuario": {"id": 1, "nombre": "Ana Pérez", "email": "admin@percha.test", "rol": "administrador"}}
+```
+Errores: 401 `CREDENCIALES_INVALIDAS`, 403 `USUARIO_INACTIVO` (también en cualquier ruta protegida con un token de un usuario desactivado), 422.
+
+### GET /api/auth/yo
+Devuelve el usuario del token: `{"id": 1, "nombre": "Ana Pérez", "email": "...", "rol": "administrador"}`.
+
+Los usuarios (administrador y vendedor de demostración) los crea el script de datos; la gestión de usuarios por API está diferida (ver `business-rules.md`).
+
+## 5. M2 Catálogo y variantes
+
+### Categorías
+- `GET /api/categorias` (ADM, VEN) -> `[{"id": 3, "nombre": "Jeans"}]`
+- `POST /api/categorias` `{"nombre": "Jeans"}` -> `201` (ADM). 409 `NOMBRE_DUPLICADO`.
+- `PATCH /api/categorias/{id}` `{"nombre"}` (ADM).
+
+### Productos
+Objeto (ADM; el vendedor no recibe `precio_costo` ni productos inactivos):
+```json
+{"id": 5, "nombre": "Jean slim", "descripcion": null, "categoria": {"id": 3, "nombre": "Jeans"},
+ "precio_venta": "45.50", "precio_costo": "22.00", "activo": true}
+```
+- `GET /api/productos?q=&categoria_id=&activo=&pagina=&tamano=` -> paginado. `activo` solo lo respeta ADM.
+- `GET /api/productos/{id}` -> producto con `"variantes": [ ...objeto variante... ]`.
+- `POST /api/productos` (ADM) `{nombre, descripcion?, categoria_id, precio_costo, precio_venta}` -> `201`. 422 si `precio_venta < precio_costo`.
+- `PATCH /api/productos/{id}` (ADM) cualquiera de los campos y `activo`. No altera ventas pasadas.
+
+### Variantes
+Objeto:
+```json
+{"id": 31, "sku": "JEAN-32-NEG", "producto": {"id": 5, "nombre": "Jean slim", "activo": true},
+ "categoria": {"id": 3, "nombre": "Jeans"}, "talla": "32", "color": "negro",
+ "stock": 8, "stock_minimo": 3, "precio_venta": "45.50", "precio_costo": "22.00"}
+```
+(`precio_costo` solo ADM.)
+- `GET /api/variantes?q=&producto_id=&categoria_id=&con_stock=&stock_bajo=&pagina=&tamano=` -> paginado. `q` busca por SKU o nombre de producto (sin distinguir mayúsculas). `con_stock=true`: `stock > 0`. `stock_bajo=true` (`stock <= stock_minimo`) solo ADM (VEN recibe 403).
+- `GET /api/variantes/{id}`.
+- `POST /api/productos/{id}/variantes` (ADM) `{sku, talla, color, stock_minimo, stock_inicial?: 0}` -> `201`. Si `stock_inicial > 0` crea el movimiento `inventario_inicial` con motivo "Inventario inicial". 409 `SKU_DUPLICADO` / `VARIANTE_DUPLICADA`.
+- `PATCH /api/variantes/{id}` (ADM) `{sku?, talla?, color?, stock_minimo?}`. Enviar `stock` -> 422 (RN-07). Cambiar `stock_minimo` re-evalúa la alerta (RN-23).
+
+## 6. M3 Proveedores y compras (solo ADM)
+
+- `GET /api/proveedores?activo=`; `POST /api/proveedores` `{nombre, contacto?, telefono?, email?}` -> `201`; `PATCH /api/proveedores/{id}` (incluye `activo`).
+ Objeto: `{"id": 2, "nombre": "Textiles del Istmo", "contacto": null, "telefono": null, "email": null, "activo": true}`
+- `POST /api/compras`:
+```json
+{"proveedor_id": 2, "numero_documento": "F-0091", "notas": null,
+ "articulos": [{"variante_id": 31, "cantidad": 10, "costo_unitario": "22.00"}]}
+```
+`201`:
+```json
+{"id": 14, "proveedor": {"id": 2, "nombre": "Textiles del Istmo"}, "usuario": {"id": 1, "nombre": "Ana Pérez"},
+ "fecha": "2026-12-14T09:10:00-05:00", "numero_documento": "F-0091", "notas": null, "total": "220.00",
+ "articulos": [{"variante_id": 31, "sku": "JEAN-32-NEG", "cantidad": 10, "costo_unitario": "22.00"}]}
+```
+Genera un movimiento `entrada_compra` por artículo (RN-10). Atómica. Errores: 404 `NO_ENCONTRADO` (proveedor o variante), 422 (`cantidad <= 0`, variante repetida).
+- `GET /api/compras?proveedor_id=&desde=&hasta=` (paginado) y `GET /api/compras/{id}`.
+
+## 7. M4 Ventas y devoluciones
+
+### POST /api/ventas/calcular
+Calcula **sin guardar** ni descontar stock, para que la pantalla muestre los totales del backend. Mismo cuerpo y misma respuesta que `POST /api/ventas`, pero con `200` y sin `id` ni `fecha`. Errores: los mismos, incluido `409 STOCK_INSUFICIENTE`.
+
+### POST /api/ventas (ADM, VEN)
+Solicitud (solo variante y cantidad; cualquier otro campo, como `descuento` o `precio`, da 422):
+```json
+{"articulos": [{"variante_id": 12, "cantidad": 2}, {"variante_id": 31, "cantidad": 1}], "notas": null}
+```
+`201` (vista ADM; para VEN faltan `costo_unitario` y `descuento_limitado`):
+```json
+{"id": 101, "fecha": "2026-12-14T15:30:00-05:00", "usuario": {"id": 2, "nombre": "Luis Mora"},
+ "subtotal": "85.50", "descuento_total": "4.00", "base_imponible": "81.50",
+ "itbms_pct": "7.00", "itbms": "5.71", "total": "87.21",
+ "articulos": [
+  {"id": 201, "variante_id": 12, "sku": "CAM-M-AZU", "producto": "Camiseta", "talla": "M", "color": "azul",
+   "cantidad": 2, "precio_unitario": "20.00", "costo_unitario": "9.00",
+   "promocion": {"id": 4, "nombre": "Camisetas 10 %", "descuento_pct": "10.00"},
+   "descuento_pct": "10.00", "descuento_monto": "4.00", "descuento_limitado": false,
+   "cantidad_devuelta": 0, "importe_bruto": "40.00", "importe_neto": "36.00"},
+  {"id": 202, "variante_id": 31, "sku": "JEAN-32-NEG", "producto": "Jean slim", "talla": "32", "color": "negro",
+   "cantidad": 1, "precio_unitario": "45.50", "costo_unitario": "22.00", "promocion": null,
+   "descuento_pct": "0.00", "descuento_monto": "0.00", "descuento_limitado": false,
+   "cantidad_devuelta": 0, "importe_bruto": "45.50", "importe_neto": "45.50"}]}
+```
+(Ejemplo A de RN-12.) Errores: 409 `STOCK_INSUFICIENTE` (`detalle` lista todos los artículos sin stock), 409 `PRODUCTO_INACTIVO`, 404, 422 (artículo repetido, `cantidad <= 0`, campos prohibidos). Atómica (RN-11).
+
+### GET /api/ventas, GET /api/ventas/{id}
+`GET /api/ventas?desde=&hasta=&usuario_id=&pagina=` lista ventas (sin `articulos`, con `usuario`, `total`, `fecha`); `{id}` devuelve la venta completa como arriba; cada artículo incluye `cantidad_devuelta` (unidades ya devueltas de esa línea, 0 si ninguna), para que la interfaz sepa cuánto queda por devolver. ADM y VEN; VEN sin costos **[Propuesta]**.
+
+### POST /api/devoluciones (ADM, VEN)
+```json
+{"venta_id": 101, "motivo": "Talla equivocada",
+ "articulos": [{"detalle_venta_id": 201, "cantidad": 1, "estado_prenda": "buen_estado"}]}
+```
+`estado_prenda`: `buen_estado` o `danada`. `201`:
+```json
+{"id": 7, "venta_id": 101, "fecha": "2026-12-15T10:00:00-05:00", "usuario": {"id": 2, "nombre": "Luis Mora"},
+ "motivo": "Talla equivocada", "monto_base": "18.00", "monto_itbms": "1.26", "monto_reembolso": "19.26",
+ "articulos": [{"detalle_venta_id": 201, "variante_id": 12, "sku": "CAM-M-AZU", "cantidad": 1,
+                "estado_prenda": "buen_estado", "monto_base": "18.00"}]}
+```
+(Ejemplo B de RN-15.) Genera `devolucion` por artículo y, si es `danada`, también `ajuste_dano` (RN-16). Errores: 409 `DEVOLUCION_EXCEDE_VENDIDO` (`detalle`: `{detalle_venta_id, vendido, ya_devuelto, solicitado}`), 404, 422 (motivo vacío, artículo repetido, artículo que no pertenece a la venta).
+- `GET /api/devoluciones?venta_id=` y `GET /api/devoluciones/{id}`.
+
+## 8. M5 Promociones
+
+Objeto:
+```json
+{"id": 4, "nombre": "Camisetas 10 %", "descuento_pct": "10.00", "fecha_inicio": "2026-12-01",
+ "fecha_fin": "2026-12-31", "categoria": {"id": 2, "nombre": "Camisetas"}, "activa": true, "vigente": true}
+```
+`categoria: null` = toda la tienda (temporada). `vigente` lo calcula el servidor con RN-17.
+- `GET /api/promociones/vigentes` (ADM, VEN): solo las vigentes hoy. Informativo; la venta las aplica sola.
+- `GET /api/promociones?activa=&vigente=` (ADM).
+- `POST /api/promociones` (ADM) `{nombre, descuento_pct, fecha_inicio, fecha_fin, categoria_id?}` -> `201`. 422 si `fecha_fin < fecha_inicio` o `descuento_pct` fuera de (0, 100].
+- `PATCH /api/promociones/{id}` (ADM) cualquier campo, incluido `activa`. No hay DELETE.
+
+## 9. M6 Inventario
+
+### GET /api/inventario/movimientos (ADM)
+Filtros: `variante_id`, `tipo`, `usuario_id`, `desde`, `hasta`, `pagina`, `tamano`. Orden: más reciente primero.
+```json
+{"items": [{"id": 880, "fecha": "2026-12-14T15:30:00-05:00", "variante_id": 12, "sku": "CAM-M-AZU",
+  "tipo": "venta", "cantidad": -2, "stock_resultante": 6, "motivo": "Venta #101",
+  "usuario": {"id": 2, "nombre": "Luis Mora"}, "venta_id": 101, "compra_id": null, "devolucion_id": null}],
+ "total": 1, "pagina": 1, "tamano": 20}
+```
+`tipo` en: `inventario_inicial`, `entrada_compra`, `venta`, `devolucion`, `ajuste_dano`, `ajuste_extravio`, `ajuste_conteo`.
+
+### POST /api/inventario/ajustes (ADM)
+```json
+{"variante_id": 12, "tipo": "dano", "cantidad": 1, "motivo": "Mancha de tinta"}
+{"variante_id": 12, "tipo": "extravio", "cantidad": 1, "motivo": "No aparece en bodega"}
+{"variante_id": 12, "tipo": "conteo", "stock_contado": 5, "motivo": "Conteo físico de diciembre"}
+```
+`dano` y `extravio` usan `cantidad > 0`; `conteo` usa `stock_contado >= 0`. `201`: `{"movimiento": {...como en el listado...}, "stock": 5}`.
+Errores: 409 `STOCK_INSUFICIENTE` (restaría más de lo que hay), 422 (`motivo` vacío, `SIN_DIFERENCIA`).
+
+## 10. M7 Reportes y alertas (solo ADM)
+
+### GET /api/reportes/ventas-por-dia?desde=&hasta=
+Ambos obligatorios (inclusivos). Incluye días sin ventas con ceros.
+```json
+{"desde": "2026-12-14", "hasta": "2026-12-15",
+ "dias": [{"fecha": "2026-12-14", "num_ventas": 1, "ventas_total": "87.21", "devoluciones_total": "0.00", "neto": "87.21"},
+          {"fecha": "2026-12-15", "num_ventas": 0, "ventas_total": "0.00", "devoluciones_total": "19.26", "neto": "-19.26"}],
+ "totales": {"num_ventas": 1, "ventas_total": "87.21", "devoluciones_total": "19.26", "neto": "67.95"}}
+```
+
+### GET /api/reportes/mas-vendidos?desde=&hasta=&agrupar_por=&categoria_id=&limite=
+`agrupar_por`: `producto` (defecto) o `talla`. `limite` defecto 10. Unidades netas (RN-24).
+```json
+{"agrupar_por": "talla", "desde": "2026-12-01", "hasta": "2026-12-31", "categoria": {"id": 3, "nombre": "Jeans"},
+ "items": [{"clave": "32", "unidades": 14}, {"clave": "30", "unidades": 9}]}
+```
+Con `producto`: `{"clave": "Jean slim", "producto_id": 5, "unidades": 23}`.
+
+### GET /api/reportes/valor-inventario
+`{"valor_costo": "1840.00", "valor_venta": "3510.50", "unidades": 112, "variantes": 34}`
+
+### Alertas de stock
+- `GET /api/alertas-stock?estado=abiertas|todas` (defecto `abiertas`):
+```json
+{"items": [{"id": 9, "variante_id": 31, "sku": "JEAN-32-NEG", "producto": "Jean slim", "talla": "32", "color": "negro",
+  "stock_al_emitir": 3, "stock_minimo": 3, "emitida_en": "2026-12-14T15:30:00-05:00",
+  "estado_envio": "fallida", "error_envio": "n8n no responde", "repuesta_en": null}],
+ "total": 1, "pagina": 1, "tamano": 20}
+```
+- El reintento manual de alertas fallidas está diferido (ver `business-rules.md`).
+
+Webhook hacia n8n (carga útil, definida por el backend; la URL sale de una variable de entorno):
+`{"alerta_id": 9, "variante_id": 31, "sku": "JEAN-32-NEG", "producto": "Jean slim", "talla": "32", "color": "negro", "stock": 3, "stock_minimo": 3, "emitida_en": "2026-12-14T15:30:00-05:00"}`
+
+## 11. M8 Asistente de IA (solo ADM)
+
+### POST /api/asistente/consultas
+`{"pregunta": "¿Qué tallas de jeans se vendieron más este mes?"}` (1 a 1000 caracteres).
+`200`:
+```json
+{"respuesta": "Este mes la talla 32 fue la más vendida (14 unidades), seguida de la 30 (9).",
+ "herramientas_usadas": [{"nombre": "mas_vendidos",
+   "argumentos": {"categoria": "Jeans", "desde": "2026-12-01", "hasta": "2026-12-31", "agrupar_por": "talla"}}]}
+```
+El backend añade al prompt de sistema la fecha de hoy en `America/Panama` (para "este mes", "hoy"). Errores: 503 `ASISTENTE_NO_DISPONIBLE`, 504 `ASISTENTE_TIEMPO_AGOTADO`, 403 para VEN, 422.
+
+### Herramientas MCP (referencia; no son rutas HTTP)
+Solo lectura, mismas definiciones que los reportes (RN-24, RN-25). Fechas inclusivas.
+
+| Herramienta | Parámetros | Devuelve |
+|---|---|---|
+| `consultar_stock` | `sku?`, `producto?`, `categoria?`, `talla?`, `color?` | Variantes con stock y stock mínimo |
+| `stock_bajo` | ninguno | Variantes con `stock <= stock_minimo` |
+| `ventas_por_periodo` | `desde`, `hasta` | Totales por día, como `ventas-por-dia` |
+| `mas_vendidos` | `desde`, `hasta`, `categoria?` (sin distinguir mayúsculas), `agrupar_por` (`producto`\|`talla`), `limite?` | Como `mas-vendidos` |
+| `valor_inventario` | ninguno | Como `valor-inventario` |
