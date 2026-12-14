@@ -66,7 +66,7 @@ def _migrada() -> dict:
 
 @pytest.fixture
 def motor(url_base_real, _migrada):
-    """Motor de la base de pruebas con el esquema al día y la tabla usuarios vacía."""
+    """Motor de la base de pruebas con el esquema al día y todas las tablas vacías."""
     if "listo" not in _migrada:
         config = config_alembic(url_base_real)
         command.downgrade(config, "base")
@@ -74,7 +74,10 @@ def motor(url_base_real, _migrada):
         _migrada["listo"] = True
     motor = create_engine(url_base_real, connect_args={"connect_timeout": 2})
     with motor.begin() as conexion:
-        conexion.execute(text("TRUNCATE usuarios RESTART IDENTITY"))
+        # CASCADE: las tablas de los próximos issues que apunten a estas también quedan vacías.
+        conexion.execute(
+            text("TRUNCATE usuarios, categorias, productos, variantes RESTART IDENTITY CASCADE")
+        )
     yield motor
     motor.dispose()
 
@@ -142,5 +145,62 @@ def cabecera():
 
     def crear(usuario: Usuario) -> dict[str, str]:
         return {"Authorization": f"Bearer {crear_token(usuario.id)}"}
+
+    return crear
+
+
+@pytest.fixture
+def admin(nuevo_usuario, cabecera) -> dict[str, str]:
+    """Encabezado de un administrador."""
+    return cabecera(nuevo_usuario("admin@x.com", Rol.ADMINISTRADOR.value, "Admin"))
+
+
+@pytest.fixture
+def vendedor(nuevo_usuario, cabecera) -> dict[str, str]:
+    """Encabezado de un vendedor."""
+    return cabecera(nuevo_usuario("vende@x.com", Rol.VENDEDOR.value, "Vendedor"))
+
+
+@pytest.fixture
+def crear_categoria(api, admin):
+    def crear(nombre="Jeans") -> dict:
+        respuesta = api.post("/api/categorias", json={"nombre": nombre}, headers=admin)
+        assert respuesta.status_code == 201, respuesta.text
+        return respuesta.json()
+
+    return crear
+
+
+@pytest.fixture
+def crear_producto(api, admin, crear_categoria):
+    """Crea un producto (y su categoría `Jeans` si no se indica otra) con la API."""
+
+    def crear(nombre="Jean slim", categoria_id=None, costo="22.00", venta="45.50", **extra) -> dict:
+        if categoria_id is None:
+            existentes = {
+                c["nombre"]: c["id"] for c in api.get("/api/categorias", headers=admin).json()
+            }
+            categoria_id = existentes.get("Jeans") or crear_categoria("Jeans")["id"]
+        cuerpo = {
+            "nombre": nombre,
+            "categoria_id": categoria_id,
+            "precio_costo": costo,
+            "precio_venta": venta,
+            **extra,
+        }
+        respuesta = api.post("/api/productos", json=cuerpo, headers=admin)
+        assert respuesta.status_code == 201, respuesta.text
+        return respuesta.json()
+
+    return crear
+
+
+@pytest.fixture
+def crear_variante(api, admin):
+    def crear(producto_id, sku="JEAN-32-NEG", talla="32", color="negro", **extra) -> dict:
+        cuerpo = {"sku": sku, "talla": talla, "color": color, **extra}
+        respuesta = api.post(f"/api/productos/{producto_id}/variantes", json=cuerpo, headers=admin)
+        assert respuesta.status_code == 201, respuesta.text
+        return respuesta.json()
 
     return crear

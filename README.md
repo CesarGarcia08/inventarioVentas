@@ -8,7 +8,7 @@ Sistema web de inventario y ventas para una tienda de ropa pequeña (Percha). Pr
 
 ## Estado
 
-Backend con FastAPI, PostgreSQL (SQLAlchemy y Alembic), usuarios con contraseñas Argon2, sesión con JWT, roles `administrador` y `vendedor` (`POST /api/auth/login`, `GET /api/auth/yo`) y `GET /api/salud`. El frontend React muestra el estado de la API y de PostgreSQL. Los módulos de negocio (catálogo, ventas, etc.) llegan en los siguientes issues.
+Backend con FastAPI, PostgreSQL (SQLAlchemy y Alembic), usuarios con contraseñas Argon2, sesión con JWT, roles `administrador` y `vendedor` (`POST /api/auth/login`, `GET /api/auth/yo`), catálogo de categorías, productos y variantes (`/api/categorias`, `/api/productos`, `/api/variantes`) y `GET /api/salud`. El frontend React muestra el estado de la API y de PostgreSQL. Los demás módulos de negocio (inventario, ventas, etc.) llegan en los siguientes issues.
 
 ## Requisitos
 
@@ -24,7 +24,7 @@ Todos los comandos son para Windows PowerShell, desde la raíz del repositorio.
 Copy-Item .env.example .env
 ```
 
-Edita `.env` y pon tu usuario y clave de PostgreSQL en `DATABASE_URL`. Crea antes las bases `percha` y `percha_test` si quieres usarlas. El archivo `.env` no se sube a Git.
+Edita `.env` y pon tu usuario y clave de PostgreSQL en `DATABASE_URL`. Crea antes las bases `percha` y `percha_test` si quieres usarlas, con codificación UTF-8 y el idioma por defecto de la instalación (no `C`: no reconoce Ñ ni acentos al comparar mayúsculas). El archivo `.env` no se sube a Git.
 
 `JWT_SECRET` es obligatorio (mínimo 32 caracteres, sin valor por defecto); la API no arranca sin él. Genera uno propio:
 

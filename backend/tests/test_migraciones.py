@@ -17,6 +17,9 @@ def tablas(url: str) -> set[str]:
         motor.dispose()
 
 
+TABLAS = {"usuarios", "categorias", "productos", "variantes"}
+
+
 def test_subir_bajar_y_volver_a_subir(url_base_real):
     config = config_alembic(url_base_real)
     try:
@@ -24,13 +27,13 @@ def test_subir_bajar_y_volver_a_subir(url_base_real):
         assert tablas(url_base_real) == set()
 
         command.upgrade(config, "head")
-        assert tablas(url_base_real) == {"usuarios"}
+        assert tablas(url_base_real) == TABLAS
 
         command.downgrade(config, "base")
         assert tablas(url_base_real) == set()
 
         command.upgrade(config, "head")
-        assert tablas(url_base_real) == {"usuarios"}
+        assert tablas(url_base_real) == TABLAS
     finally:
         command.upgrade(config, "head")  # deja la base al día para las demás pruebas
 

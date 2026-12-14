@@ -101,10 +101,20 @@ Los usuarios se crean con el comando `python -m app.crear_usuario` (pide la cont
 
 ## 5. M2 Catálogo y variantes
 
+**Reglas comunes de M2**
+
+- **Dinero de entrada:** solo como **texto** con hasta 2 decimales y hasta 10 dígitos enteros (`"45.50"`, `"45"`; se guarda y se devuelve `"45.00"`). Se rechazan con 422 los números JSON (`45.5`), los booleanos, `null`, `NaN`, `Infinity`, signos, exponentes, más de 2 decimales y lo que no cabe en `NUMERIC(12,2)`. Así nunca se pierde precisión con `float`.
+- **Textos:** se recortan los espacios laterales; vacío tras recortar, más largo que el límite del modelo de datos (o la `descripcion`, máx. 2000) o con carácter nulo (`\u0000`) o sustituto suelto: 422. Lo mismo vale para `q` en la URL. El SKU, además, se guarda en mayúsculas (RN-04).
+- **Enteros** (`stock_minimo`, ids en el cuerpo): solo enteros JSON entre 0 (ids: 1) y 2 147 483 647; `5.0`, `"5"` y `true` dan 422.
+- **Ids en la ruta** (`/{id}`): uno que no es un número da 422; uno numérico que no existe, o fuera del rango de INTEGER, da 404 `NO_ENCONTRADO` con `detalle: {"recurso": "producto", "id": 999}`. Ids en la URL como filtro (`categoria_id`, `producto_id`) fuera de rango: 422.
+- **PATCH:** solo cambia lo enviado. Un `null` en un campo obligatorio da 422; solo `descripcion: null` borra el texto (una descripción en blanco también). Un cuerpo vacío `{}` da 422 (no hay nada que cambiar). Las reglas entre campos se validan sobre el resultado final (un valor nuevo junto con el guardado). Campos desconocidos: 422.
+- **Listados:** `pagina` desde 1 (máx. 1 000 000) y `tamano` de 1 a 100 (defecto 20); fuera de rango: 422. Una página sin resultados devuelve `items: []` con el `total` real. El orden es estable (producto: nombre e id; variante: SKU e id). `q` no distingue mayúsculas, recorta espacios (en blanco = sin filtro, máx. 150 caracteres) y toma `%`, `_` y `\` como letras normales.
+- **Unicidad:** la garantiza la base con índices únicos, sin distinguir mayúsculas, también en Ñ y vocales con acento (la base no debe usar el idioma `C`; ver README); si dos solicitudes compiten, la perdedora recibe el mismo 409 (nunca 500). Si chocan a la vez el SKU y la combinación talla + color, el error es `SKU_DUPLICADO`.
+
 ### Categorías
-- `GET /api/categorias` (ADM, VEN) -> `[{"id": 3, "nombre": "Jeans"}]`
-- `POST /api/categorias` `{"nombre": "Jeans"}` -> `201` (ADM). 409 `NOMBRE_DUPLICADO`.
-- `PATCH /api/categorias/{id}` `{"nombre"}` (ADM).
+- `GET /api/categorias` (ADM, VEN) -> `[{"id": 3, "nombre": "Jeans"}]`, sin paginar, ordenado por nombre sin distinguir mayúsculas.
+- `POST /api/categorias` `{"nombre": "Jeans"}` -> `201` (ADM). Nombre de 1 a 80 caracteres. 409 `NOMBRE_DUPLICADO` (sin distinguir mayúsculas).
+- `PATCH /api/categorias/{id}` `{"nombre"}` (ADM) -> `200` con la categoría. 404 si no existe; 409 `NOMBRE_DUPLICADO` (cambiar solo las mayúsculas del propio nombre es válido).
 
 ### Productos
 Objeto (ADM; el vendedor no recibe `precio_costo` ni productos inactivos):
@@ -112,10 +122,11 @@ Objeto (ADM; el vendedor no recibe `precio_costo` ni productos inactivos):
 {"id": 5, "nombre": "Jean slim", "descripcion": null, "categoria": {"id": 3, "nombre": "Jeans"},
  "precio_venta": "45.50", "precio_costo": "22.00", "activo": true}
 ```
-- `GET /api/productos?q=&categoria_id=&activo=&pagina=&tamano=` -> paginado. `activo` solo lo respeta ADM.
-- `GET /api/productos/{id}` -> producto con `"variantes": [ ...objeto variante... ]`.
-- `POST /api/productos` (ADM) `{nombre, descripcion?, categoria_id, precio_costo, precio_venta}` -> `201`. 422 si `precio_venta < precio_costo`.
-- `PATCH /api/productos/{id}` (ADM) cualquiera de los campos y `activo`. No altera ventas pasadas.
+La respuesta del vendedor se arma con un esquema que no tiene `precio_costo` (la clave no existe, tampoco en las variantes anidadas); no se quita después. No hay filtros ni orden por costo.
+- `GET /api/productos?q=&categoria_id=&activo=&pagina=&tamano=` -> paginado. `q` busca en el nombre. `activo` solo lo respeta ADM; **el vendedor solo ve activos** y `activo` se ignora.
+- `GET /api/productos/{id}` -> producto con `"variantes": [ ...objeto variante... ]` (por id). Para el vendedor, un producto inactivo da 404, igual que uno inexistente.
+- `POST /api/productos` (ADM) `{nombre, descripcion?, categoria_id, precio_costo, precio_venta}` -> `201`. `nombre` 1 a 150; `precio_costo >= 0`; `precio_venta > 0`. 422 `VALIDACION_FALLIDA` con `detalle: [{"campo": "precio_venta", "problema": "..."}]` si `precio_venta < precio_costo`. **`categoria_id` que no existe: 404** `NO_ENCONTRADO` con `detalle: {"recurso": "categoria", "id": n}` (igual que el proveedor o la variante inexistentes de una compra); fuera del rango de INTEGER: 422.
+- `PATCH /api/productos/{id}` (ADM) cualquiera de los campos (`nombre`, `descripcion`, `categoria_id`, `precio_costo`, `precio_venta`) y `activo`. No altera ventas pasadas. Actualiza `actualizado_en`. Misma regla de precios y de `categoria_id` que al crear.
 
 ### Variantes
 Objeto:
@@ -124,11 +135,12 @@ Objeto:
  "categoria": {"id": 3, "nombre": "Jeans"}, "talla": "32", "color": "negro",
  "stock": 8, "stock_minimo": 3, "precio_venta": "45.50", "precio_costo": "22.00"}
 ```
-(`precio_costo` solo ADM.)
-- `GET /api/variantes?q=&producto_id=&categoria_id=&con_stock=&stock_bajo=&pagina=&tamano=` -> paginado. `q` busca por SKU o nombre de producto (sin distinguir mayúsculas). `con_stock=true`: `stock > 0`. `stock_bajo=true` (`stock <= stock_minimo`) solo ADM (VEN recibe 403).
-- `GET /api/variantes/{id}`.
-- `POST /api/productos/{id}/variantes` (ADM) `{sku, talla, color, stock_minimo, stock_inicial?: 0}` -> `201`. Si `stock_inicial > 0` crea el movimiento `inventario_inicial` con motivo "Inventario inicial". 409 `SKU_DUPLICADO` / `VARIANTE_DUPLICADA`.
-- `PATCH /api/variantes/{id}` (ADM) `{sku?, talla?, color?, stock_minimo?}`. Enviar `stock` -> 422 (RN-07). Cambiar `stock_minimo` re-evalúa la alerta (RN-23).
+(`precio_costo` solo ADM; el precio sale del producto.)
+- `GET /api/variantes?q=&producto_id=&categoria_id=&con_stock=&stock_bajo=&pagina=&tamano=` -> paginado. `q` busca por SKU o nombre de producto (sin distinguir mayúsculas). `con_stock=true`: `stock > 0`; `con_stock=false`: `stock = 0`. `stock_bajo=true` (`stock <= stock_minimo`) solo ADM; `stock_bajo=false` (`stock > stock_minimo`) también. **El vendedor que envíe `stock_bajo`, con cualquier valor, recibe 403** `PERMISO_DENEGADO`. El vendedor no ve las variantes de productos inactivos.
+- `GET /api/variantes/{id}`. Para el vendedor, la variante de un producto inactivo da 404, igual que una inexistente.
+- `POST /api/productos/{id}/variantes` (ADM) `{sku, talla, color, stock_minimo?: 0}` -> `201`. `sku` 1 a 40 caracteres (único, RN-04), `talla` 1 a 20, `color` 1 a 30, `stock_minimo >= 0`. 409 `SKU_DUPLICADO` / `VARIANTE_DUPLICADA` (producto + talla + color sin distinguir mayúsculas, RN-05). 404 si el producto no existe (un producto inactivo sí admite variantes).
+  **Hasta el issue #5 la variante nace siempre con stock 0 y `stock_inicial` no se acepta (422, campo desconocido).** El issue #5, que crea la tabla `movimientos_inventario`, agrega `stock_inicial?: 0`: si es `> 0`, crea el movimiento `inventario_inicial` con motivo "Inventario inicial" (RN-07, RN-20).
+- `PATCH /api/variantes/{id}` (ADM) `{sku?, talla?, color?, stock_minimo?}`. Enviar `stock` -> 422 (RN-07). Mismos 409 que al crear. Cambiar `stock_minimo` re-evalúa la alerta (RN-23) **a partir del issue #11**; antes no hay alertas.
 
 ## 6. M3 Proveedores y compras (solo ADM)
 

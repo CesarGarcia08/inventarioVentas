@@ -34,10 +34,10 @@ Los criterios de aceptación de los issues sin número de regla (base, interfaz,
 | CA-M2-01 | Una variante con SKU `JEAN-32-NEG` | Se crea otra con el mismo SKU | 409 `SKU_DUPLICADO` | RN-04 | #4 |
 | CA-M2-07 | Una variante con SKU `JEAN-32-NEG` | Se crea otra con SKU `" jean-32-neg "` | 409 `SKU_DUPLICADO`; un SKU nuevo `" abc-1 "` se guarda como `ABC-1` | RN-04 | #4 |
 | CA-M2-02 | Producto, talla y color ya existentes | Se crea la misma combinación con otro SKU | 409 `VARIANTE_DUPLICADA` (también con otra capitalización) | RN-05 | #4 |
-| CA-M2-03 | Un producto con ventas | El administrador lo desactiva | No se puede vender (409 `PRODUCTO_INACTIVO`), el vendedor no lo ve y su historial de ventas y movimientos sigue intacto | RN-08 | #4 |
-| CA-M2-04 | Una variante nueva sin `stock_inicial` | Se consulta, y luego se envía `stock` en `PATCH` | Stock 0; el `PATCH` con `stock` da 422. Con `stock_inicial = 5` hay un movimiento `inventario_inicial` y stock 5 | RN-07 | #4 |
+| CA-M2-03 | Un producto con variantes | El administrador lo desactiva | El vendedor no lo ve (ni en listas ni por id, ni sus variantes: 404); el administrador sí, con sus datos intactos. **En #4 se verifica esto**; el 409 `PRODUCTO_INACTIVO` al vender y que el historial de ventas y movimientos siga intacto se verifican en #7 (las ventas llegan con ese issue) | RN-08 | #4, #7 |
+| CA-M2-04 | Una variante nueva sin `stock_inicial` | Se consulta, y luego se envía `stock` en `PATCH` | Stock 0; el `PATCH` con `stock` da 422 (**#4**; en #4 tampoco se acepta `stock_inicial`). Con `stock_inicial = 5` hay un movimiento `inventario_inicial` y stock 5 (**#5**, con la tabla de movimientos) | RN-07 | #4, #5 |
 | CA-M2-05 | Un producto | Se guarda con `precio_venta < precio_costo` | 422 `VALIDACION_FALLIDA` | RN-06 | #4 |
-| CA-M2-06 | Un vendedor autenticado | Consulta productos, variantes, ventas y devoluciones | Ve `precio_venta` y stock; ninguna respuesta contiene `precio_costo`, `costo_unitario` ni `valor_costo` (decisión de César, 13/12/2026) | RN-09 | #4 |
+| CA-M2-06 | Un vendedor autenticado | Consulta productos, variantes, ventas y devoluciones | Ve `precio_venta` y stock; ninguna respuesta contiene `precio_costo`, `costo_unitario` ni `valor_costo` (decisión de César, 13/12/2026). En #4 se verifica en productos y variantes (incluidas las anidadas y los errores); ventas y devoluciones, en #7 y #9 | RN-09 | #4, #7, #9 |
 
 ## M3 Proveedores y entradas
 

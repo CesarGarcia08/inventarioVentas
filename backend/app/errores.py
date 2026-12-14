@@ -48,8 +48,27 @@ _PROBLEMAS = {
     "string_too_short": "Texto demasiado corto.",
     "string_too_long": "Texto demasiado largo.",
     "string_type": "Debe ser un texto.",
+    "int_type": "Debe ser un número entero.",
+    "int_parsing": "Debe ser un número entero.",
+    "bool_type": "Debe ser verdadero o falso.",
+    "bool_parsing": "Debe ser verdadero o falso.",
+    "greater_than": "Valor fuera del rango permitido.",
+    "greater_than_equal": "Valor fuera del rango permitido.",
+    "less_than_equal": "Valor fuera del rango permitido.",
     "json_invalid": "El cuerpo no es un JSON válido.",
 }
+
+
+def no_encontrado(recurso: str, id: int) -> ErrorApi:
+    """404 con `detalle` que indica qué recurso falta."""
+    return ErrorApi(404, "NO_ENCONTRADO", "El recurso no existe.", {"recurso": recurso, "id": id})
+
+
+def _problema(problema: dict) -> str:
+    # Los ValueError de nuestros validadores traen un mensaje propio en español (sin lo enviado).
+    if problema["type"] == "value_error":
+        return str(problema["ctx"]["error"])
+    return _PROBLEMAS.get(problema["type"], "Valor inválido.")
 
 
 def _manejar_error_api(_: Request, error: ErrorApi) -> JSONResponse:
@@ -61,7 +80,7 @@ def _manejar_validacion(_: Request, error: RequestValidationError) -> JSONRespon
         {
             # loc empieza por "body", "query", etc.; se muestra solo el nombre del campo.
             "campo": ".".join(str(parte) for parte in problema["loc"][1:]) or problema["loc"][0],
-            "problema": _PROBLEMAS.get(problema["type"], "Valor inválido."),
+            "problema": _problema(problema),
         }
         for problema in error.errors()
     ]
