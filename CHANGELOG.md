@@ -16,3 +16,4 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 ### Changed
 
 - `specs/api.md`: se agrega el código `METODO_NO_PERMITIDO` (405) y se aclaran las reglas de login, 422 y recarga del usuario; `specs/business-rules.md` (RN-01, RN-03) menciona el comando de alta (issue #3).
+- Reglas decididas por César: el descuento se limita al costo (RN-19), solo se devuelven prendas en buen estado (RN-16) y el vendedor ve todas las ventas sin costos (RN-02) (issue #21).

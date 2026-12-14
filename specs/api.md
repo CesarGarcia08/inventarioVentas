@@ -182,16 +182,17 @@ Solicitud (solo variante y cantidad; cualquier otro campo, como `descuento` o `p
 ### POST /api/devoluciones (ADM, VEN)
 ```json
 {"venta_id": 101, "motivo": "Talla equivocada",
- "articulos": [{"detalle_venta_id": 201, "cantidad": 1, "estado_prenda": "buen_estado"}]}
+ "prendas_en_buen_estado": true,
+ "articulos": [{"detalle_venta_id": 201, "cantidad": 1}]}
 ```
-`estado_prenda`: `buen_estado` o `danada`. `201`:
+`prendas_en_buen_estado` es obligatorio y debe ser `true` (RN-16). `201`:
 ```json
 {"id": 7, "venta_id": 101, "fecha": "2026-12-15T10:00:00-05:00", "usuario": {"id": 2, "nombre": "Luis Mora"},
  "motivo": "Talla equivocada", "monto_base": "18.00", "monto_itbms": "1.26", "monto_reembolso": "19.26",
  "articulos": [{"detalle_venta_id": 201, "variante_id": 12, "sku": "CAM-M-AZU", "cantidad": 1,
-                "estado_prenda": "buen_estado", "monto_base": "18.00"}]}
+                "monto_base": "18.00"}]}
 ```
-(Ejemplo B de RN-15.) Genera `devolucion` por artículo y, si es `danada`, también `ajuste_dano` (RN-16). Errores: 409 `DEVOLUCION_EXCEDE_VENDIDO` (`detalle`: `{detalle_venta_id, vendido, ya_devuelto, solicitado}`), 404, 422 (motivo vacío, artículo repetido, artículo que no pertenece a la venta).
+(Ejemplo B de RN-15.) Genera un movimiento `devolucion` por artículo. Errores: 409 `DEVOLUCION_EXCEDE_VENDIDO` (`detalle`: `{detalle_venta_id, vendido, ya_devuelto, solicitado}`), 404, 422 (motivo vacío, `prendas_en_buen_estado` ausente o `false`, artículo repetido, artículo que no pertenece a la venta).
 - `GET /api/devoluciones?venta_id=` y `GET /api/devoluciones/{id}`.
 
 ## 8. M5 Promociones

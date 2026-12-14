@@ -36,6 +36,7 @@ basta ocultar botones). Rol insuficiente: 403.
 | Crear y editar promociones | Sí | No |
 | Aplicar en una venta las promociones vigentes (automático) | Sí | Sí |
 | Ver las promociones vigentes | Sí | Sí **[Propuesta]** |
+| Consultar todas las ventas y devoluciones, sin costos | Sí | Sí (decisión de César, 13/12/2026) |
 | Ajustar inventario y ver movimientos | Sí | No |
 | Ver reportes y alertas de stock | Sí | No |
 | Preguntar al asistente de IA | Sí | No |
@@ -65,7 +66,7 @@ compras, ajustes y devoluciones. **[Propuesta]** en lo no vendible.
 **RN-09 Visibilidad del costo.** El vendedor ve el precio de venta pero **no** el costo de compra (decisión de César,
 13/12/2026; cerrada). Ninguna respuesta de la API para el vendedor incluye `precio_costo`, `costo_unitario`,
 `descuento_limitado` ni valores de inventario a costo; esos campos no se envían (no basta ocultarlos en la
-interfaz). **Limitación conocida, pendiente de confirmación de César (no aceptada por él):** cuando un descuento se
+interfaz). **Limitación conocida:** cuando un descuento se
 limita al piso de costo (RN-19), `importe_neto` es igual a `costo × cantidad`, así que el vendedor podría deducir el
 costo por resta o división a partir de `descuento_monto` o de `importe_neto`. Omitir `descuento_limitado` reduce la
 fuga, pero no la elimina.
@@ -143,11 +144,11 @@ Luego se devuelven la otra camiseta y el jean: `base_acum` de la venta pasa a `8
 `itbms de esta devolución = 5.71 − 1.26 = 4.45`, `base = 18.00 + 45.50 = 63.50`, `reembolso = 67.95`.
 Total reembolsado `19.26 + 67.95 = 87.21`, igual al total de la venta.
 
-**RN-16 Prenda devuelta en mal estado. [Propuesta]** Cada artículo devuelto se marca `buen_estado` o `danada`. Una
-prenda `danada` no queda en el stock vendible: se registra primero la entrada `devolucion` (+n) y, enseguida, en la
-misma transacción, la salida `ajuste_dano` (−n) con motivo "Prenda devuelta en mal estado" y la devolución como
-origen. El stock neto no cambia y el historial muestra ambos movimientos. El reembolso es igual que en buen estado
-(pregunta abierta 2).
+**RN-16 Solo se devuelven prendas en buen estado** (decisión de César, 13/12/2026). Una prenda dañada no se acepta en devolución ni se
+reembolsa, porque pudo dañarla el cliente. Quien atiende revisa la prenda y lo confirma al registrar la devolución
+(`prendas_en_buen_estado: true`); sin esa confirmación se rechaza con 422. Todo lo devuelto regresa al stock
+vendible. Como consecuencia, el sistema tampoco registra devoluciones por defecto de fábrica. Una prenda que se daña
+en la tienda se descuenta con un ajuste `ajuste_dano` del administrador (RN-21).
 
 ## M5. Promociones
 
@@ -168,7 +169,7 @@ origen. El stock neto no cambia y el historial muestra ambos movimientos. El ree
 **RN-19 Piso de costo.** Ningún descuento deja el precio por debajo del costo. Se compara el **precio antes de
 ITBMS**: `importe_neto_i >= costo_unitario_i × cantidad_i`. Si la promoción lo violara, el descuento se **limita** al
 máximo permitido (paso 4 de RN-12), la venta se completa y el artículo queda con `descuento_limitado = true` (campo solo para el administrador, RN-09).
-**[Propuesta]** (limitar en vez de rechazar; pendiente de confirmar con César). Fuga residual conocida: ver RN-09.
+Limitar en vez de rechazar es decisión de César, 13/12/2026. Fuga residual conocida: ver RN-09.
 
 *Ejemplo C (piso de costo).* Precio 25.00, costo 18.00, cantidad 2, promoción del 40 %. `bruto = 50.00`,
 `descuento_calculado = 20.00`, costo total `36.00`; `50.00 − 36.00 = 14.00` < 20.00, así que
@@ -188,7 +189,7 @@ ningún otro código lo toca. **[Propuesta]** salvo el registro con usuario y mo
 | `entrada_compra` | + | `compra_id` |
 | `venta` | − | `venta_id` |
 | `devolucion` | + | `devolucion_id` |
-| `ajuste_dano` | − | `devolucion_id` solo si viene de RN-16; si no, ninguno |
+| `ajuste_dano` | − | ninguno |
 | `ajuste_extravio` | − | ninguno |
 | `ajuste_conteo` | + o − | ninguno |
 
@@ -206,7 +207,7 @@ cruzados) dentro de la transacción; si dos ventas compiten por la última unida
 **RN-23 Alerta de stock bajo.** Se emite cuando una variante llega a su stock mínimo (`stock <= stock_minimo`).
 **[Propuesta]** Detalles:
 
-- Se evalúa al final de cada operación, con el stock final de cada variante afectada (así una devolución dañada, RN-16, no genera alertas falsas).
+- Se evalúa al final de cada operación, con el stock final de cada variante afectada.
 - Mientras exista una alerta abierta (`repuesta_en` vacío) para la variante, **no se repite**. Se cierra cuando el
   stock supera `stock_minimo`; a partir de ahí una nueva bajada puede emitir otra.
 - El aviso al administrador es por **correo** (decisión de César). La credencial SMTP vive solo en n8n, nunca en el repositorio ni en la API. La alerta se registra en `alertas_stock` y se envía por webhook a n8n **después** del commit. Si n8n está
@@ -219,7 +220,7 @@ cruzados) dentro de la transacción; si dos ventas compiten por la última unida
 - *Ventas por día:* por cada día (zona `America/Panama`): `ventas_total` = Σ `ventas.total` del día, `devoluciones_total` =
   Σ `devoluciones.monto_reembolso` hechas ese día (se atribuyen al día de la devolución), `neto = ventas_total − devoluciones_total`.
 - *Más vendidos* (por producto o por talla, con filtro de categoría y período): unidades netas = unidades vendidas
-  en el período menos unidades devueltas en el período. Una prenda devuelta dañada también descuenta.
+  en el período menos unidades devueltas en el período.
 - *Valor del inventario:* `Σ stock × precio_costo` actual del catálogo (todas las variantes, activas o no) y su
   equivalente a precio de venta.
 - Cada reporte responde en menos de 3 segundos con los datos de demostración.
@@ -252,8 +253,7 @@ Se hacen solo si sobra tiempo; nada de lo obligatorio depende de ellos.
 - Gestión de usuarios por API (CRUD): los usuarios de demostración vienen del script de datos.
 - `POST /api/alertas-stock/{id}/reenviar` (reintento manual de una alerta `fallida`).
 
-## Preguntas abiertas con César (RN-09 y el canal de correo ya están decididos)
+## Preguntas abiertas con César
 
-1. **RN-19:** ¿limitar el descuento al costo (vigente) o rechazar la venta o la promoción? Y si se limita, ¿se acepta la fuga residual del costo descrita en RN-09?
-2. **RN-16 [Propuesta]:** ¿una prenda devuelta en mal estado se reembolsa igual? (Vigente: sí.)
-3. **[Propuesta]** ¿El vendedor puede consultar todas las ventas, o solo las suyas? (Vigente: todas, sin costos, para poder procesar devoluciones.)
+Ninguna. El 13/12/2026 César decidió RN-09 (el vendedor no ve el costo), RN-16 (solo prendas en buen estado), RN-19
+(limitar el descuento al costo), la lectura de todas las ventas por el vendedor (RN-02) y el aviso por correo.

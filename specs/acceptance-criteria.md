@@ -66,7 +66,7 @@ Los criterios de aceptación de los issues sin número de regla (base, interfaz,
 | CA-M4-11 | La venta del ejemplo A con la devolución anterior | Se devuelven la otra camiseta y el jean | `monto_base 63.50`, `monto_itbms 4.45`, `monto_reembolso 67.95`; suma de reembolsos `87.21` igual al total de la venta | RN-15 | #9 |
 | CA-M4-12 | Una devolución | Se consultan los movimientos | Hay movimientos `devolucion` con `devolucion_id`, usuario y motivo | RN-20 | #9 |
 | CA-M4-14 | Una venta con `base_imponible 71.50` y ITBMS 7 % | Se calcula el ITBMS | `71.50 × 0.07 = 5.005` se redondea a `5.01` (half up, nunca a `5.00`) y `total 76.51`; en un descuento, `0.005` pasa a `0.01` | RN-12 | #7 |
-| CA-M4-13 | Un artículo devuelto como `danada` | Se registra la devolución | Dos movimientos en la misma transacción: `devolucion` +n y `ajuste_dano` -n con motivo y el mismo `devolucion_id`; stock neto sin cambio y sin alerta falsa | RN-16, RN-23 | #9 |
+| CA-M4-13 | Una prenda dañada | Se registra la devolución sin `prendas_en_buen_estado` o con `false` | 422 `VALIDACION_FALLIDA`; no se crea devolución, movimiento ni reembolso y el stock no cambia | RN-16 | #9 |
 
 ## M5 Promociones
 

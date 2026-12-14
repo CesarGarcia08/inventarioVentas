@@ -205,7 +205,6 @@ CHECK de tabla: `importe_neto >= costo_unitario * cantidad` (piso de costo, RN-1
 | devolucion_id | INTEGER | NN | FK `devoluciones.id` |
 | detalle_venta_id | INTEGER | NN | FK `detalle_venta.id` |
 | cantidad | INTEGER | NN | CHECK `> 0` |
-| estado_prenda | VARCHAR(12) | NN | CHECK `IN ('buen_estado','danada')` (RN-16) |
 | monto_base | NUMERIC(12,2) | NN | CHECK `>= 0` (RN-15) |
 
 UNIQUE `(devolucion_id, detalle_venta_id)`. "No devolver más de lo vendido" (RN-15) no se expresa como `CHECK`:
@@ -235,8 +234,7 @@ CHECK de origen (RN-20), exactamente uno según el tipo:
 - `venta`: `venta_id` NN, `compra_id` y `devolucion_id` NULL.
 - `entrada_compra`: `compra_id` NN, los otros NULL.
 - `devolucion`: `devolucion_id` NN, los otros NULL.
-- `ajuste_dano`: `venta_id` y `compra_id` NULL; `devolucion_id` opcional (NN cuando proviene de RN-16).
-- `inventario_inicial`, `ajuste_extravio`, `ajuste_conteo`: los tres NULL.
+- `inventario_inicial`, `ajuste_dano`, `ajuste_extravio`, `ajuste_conteo`: los tres NULL.
 
 Índice `(variante_id, fecha)`. Inmutable en la práctica: la API no ofrece editar ni borrar (un *trigger* que lo imponga está diferido, ver `business-rules.md`).
 
