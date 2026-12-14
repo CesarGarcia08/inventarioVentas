@@ -1,0 +1,29 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #faf7f2;
+  color: #222;
+}
+
+main {
+  max-width: 32rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+}
+
+.estado {
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid #ccc;
+}
+
+.estado.ok {
+  background: #e6f4ea;
+  border-color: #2e7d32;
+}
+
+.estado.degradado,
+.estado.error {
+  background: #fdecea;
+  border-color: #c62828;
+}
