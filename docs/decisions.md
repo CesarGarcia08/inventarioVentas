@@ -36,3 +36,10 @@ Cada decisión indica su origen. Las marcadas **[Propuesta]** no estaban en lo e
 - **Contexto:** el diagrama indica HTTPS, pero la demo corre toda en la laptop de César.
 - **Decisión:** en la demo se usa HTTP en `localhost`; HTTPS aplica si se despliega.
 - **Consecuencias:** no se gestionan certificados para la demo; el diagrama original se mantiene.
+
+## ADR-06. Solo se devuelven prendas en buen estado
+
+- **Estado:** aceptada. Decisión de César, 13/12/2026.
+- **Contexto:** la propuesta inicial reembolsaba también las prendas dañadas y las sacaba del stock con un segundo movimiento.
+- **Decisión:** una prenda dañada no se acepta ni se reembolsa, porque pudo dañarla el cliente (RN-16).
+- **Consecuencias:** cada devolución genera un solo movimiento por artículo. El sistema no contempla devoluciones por defecto de fábrica.
