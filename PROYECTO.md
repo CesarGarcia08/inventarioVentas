@@ -56,6 +56,7 @@ Módulos **aprobados por el profesor** el 25/11/2026. M8 es el punto 9 del mensa
 | Gestionar proveedores y compras | Sí | No |
 | Crear descuentos y promociones | Sí | No |
 | Aplicar en una venta las promociones vigentes | Sí | Sí |
+| Ver todas las ventas, sin costos | Sí | Sí (decisión de César, 13/12/2026) |
 | Ajustar inventario y ver movimientos | Sí | No |
 | Ver reportes | Sí | No |
 | Preguntar al asistente de IA | Sí | No |
@@ -169,14 +170,15 @@ venta, compra o devolución que lo originó.
    una variante siempre es igual a la suma de sus movimientos.
 5. **[Propuesta]** Una variante nueva empieza con stock 0 y su stock no se edita a mano. El inventario inicial entra
    como un movimiento con ese motivo.
-6. Ningún descuento deja el precio por debajo del costo. **[Propuesta]** Se compara el precio antes de ITBMS.
+6. Ningún descuento deja el precio por debajo del costo: se limita hasta el costo y la venta sigue (decisión de
+   César, 13/12/2026). **[Propuesta]** Se compara el precio antes de ITBMS.
 7. Solo el administrador define descuentos, mediante promociones. El vendedor solo aplica las vigentes y no escribe
    descuentos a mano (decisión de César, 13/12/2026).
 8. **[Propuesta]** Orden de cálculo: subtotal → descuentos → ITBMS (7 %) → total, con redondeo comercial a 2 decimales.
 9. **[Propuesta]** Si aplican varias promociones a un artículo se usa la mejor; no se acumulan.
 10. **[Propuesta]** La venta guarda el precio, el costo y el descuento del momento; cambiar el catálogo no altera el historial.
-11. **[Propuesta]** No se puede devolver más de lo vendido, y una prenda devuelta en mal estado no queda en el
-    stock vendible: se registran la entrada por devolución y, enseguida, la salida por prenda dañada.
+11. **[Propuesta]** No se puede devolver más de lo vendido. Solo se devuelven prendas en buen estado: una prenda
+    dañada no se acepta ni se reembolsa (decisión de César, 13/12/2026).
 12. Un producto se puede desactivar. **[Propuesta]** Desactivado no se vende, pero conserva su historial.
 13. La alerta se emite cuando la variante llega a su stock mínimo. **[Propuesta]** No se repite hasta que se reponga.
 14. Cada rol solo accede a lo indicado en los permisos de la sección 2. **[Propuesta]** Lo controla el backend, no
