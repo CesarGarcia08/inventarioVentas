@@ -29,6 +29,8 @@ jobs:
       # Base desechable que vive solo durante este trabajo.
       TEST_DATABASE_URL: postgresql+psycopg://percha:clave-solo-para-ci@localhost:5432/percha_test
       DATABASE_URL: postgresql+psycopg://percha:clave-solo-para-ci@localhost:5432/percha_test
+      # Secreto solo para CI: no protege nada real.
+      JWT_SECRET: secreto-jwt-solo-para-ci-sin-valor-real-0123456789
     defaults:
       run:
         working-directory: backend
@@ -40,6 +42,7 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      - run: uv run alembic upgrade head
       - run: uv run pytest -rs
 
   frontend:

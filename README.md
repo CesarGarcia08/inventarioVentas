@@ -8,7 +8,7 @@ Sistema web de inventario y ventas para una tienda de ropa pequeña (Percha). Pr
 
 ## Estado
 
-Base ejecutable: backend con FastAPI y `GET /api/salud`, y frontend con React que muestra el estado de la API y de PostgreSQL. Aún no hay modelos, sesión ni módulos de negocio.
+Backend con FastAPI, PostgreSQL (SQLAlchemy y Alembic), usuarios con contraseñas Argon2, sesión con JWT, roles `administrador` y `vendedor` (`POST /api/auth/login`, `GET /api/auth/yo`) y `GET /api/salud`. El frontend React muestra el estado de la API y de PostgreSQL. Los módulos de negocio (catálogo, ventas, etc.) llegan en los siguientes issues.
 
 ## Requisitos
 
@@ -26,13 +26,24 @@ Copy-Item .env.example .env
 
 Edita `.env` y pon tu usuario y clave de PostgreSQL en `DATABASE_URL`. Crea antes las bases `percha` y `percha_test` si quieres usarlas. El archivo `.env` no se sube a Git.
 
+`JWT_SECRET` es obligatorio (mínimo 32 caracteres, sin valor por defecto); la API no arranca sin él. Genera uno propio:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+`JWT_EXPIRA_MINUTOS` (opcional) cambia la duración de la sesión, 60 minutos por defecto.
+
 ## Backend
 
 ```powershell
 cd backend
 uv sync
+uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
 ```
+
+`alembic upgrade head` crea o actualiza las tablas en la base de `DATABASE_URL`. Repítelo después de cada cambio de modelos.
 
 La API queda en <http://127.0.0.1:8000> (documentación en `/docs`). Comprobar la salud:
 
@@ -40,7 +51,18 @@ La API queda en <http://127.0.0.1:8000> (documentación en `/docs`). Comprobar l
 Invoke-RestMethod http://127.0.0.1:8000/api/salud
 ```
 
-Con PostgreSQL disponible responde `200` y `{"estado":"ok","base_de_datos":"disponible"}`. Si PostgreSQL no responde, devuelve `503` y `{"estado":"degradado","base_de_datos":"no_disponible"}`, sin datos de la conexión; el detalle del error queda en el registro del servidor. Si falta `DATABASE_URL`, la respuesta es `500`: hay que crear el archivo `.env`.
+Con PostgreSQL disponible responde `200` y `{"estado":"ok","base_de_datos":"disponible"}`. Si PostgreSQL no responde, devuelve `503` y `{"estado":"degradado","base_de_datos":"no_disponible"}`, sin datos de la conexión; el detalle del error queda en el registro del servidor. Si falta `DATABASE_URL` o `JWT_SECRET`, la API no arranca: hay que crear el archivo `.env`.
+
+### Primer usuario
+
+La API de usuarios está diferida, así que el primer administrador se crea con un comando que pide la contraseña por teclado (mínimo 8 caracteres; no se muestra ni queda en el historial). No hay usuarios ni contraseñas por defecto.
+
+```powershell
+cd backend
+uv run python -m app.crear_usuario --nombre "Ana Pérez" --email ana@percha.test --rol administrador
+```
+
+`--rol` es `administrador` o `vendedor`. Con ese usuario: `POST /api/auth/login` devuelve un token que se envía como `Authorization: Bearer <token>`.
 
 ### Pruebas y análisis del backend
 
@@ -57,6 +79,8 @@ La prueba que necesita PostgreSQL real lee `TEST_DATABASE_URL` de la terminal o 
 $env:TEST_DATABASE_URL = "postgresql+psycopg://usuario:clave@localhost:5432/percha_test"
 uv run pytest -rs
 ```
+
+La base de `TEST_DATABASE_URL` debe terminar en `_test`: las pruebas aplican y deshacen migraciones y borran los usuarios, y se niegan a correr contra otra base. Ahí se prueban las migraciones (subir, bajar y volver a subir, y que los modelos coincidan con ellas).
 
 En GitHub Actions (variable `CI`) esa prueba no se puede omitir: si falta la variable, falla.
 
@@ -83,4 +107,4 @@ npm run build
 
 ## Integración continua
 
-`.github/workflows/ci.yml` corre en cada pull request y en cada push a `main`: el backend con PostgreSQL 17 de servicio (Ruff y pytest) y el frontend (ESLint, Vitest y build).
+`.github/workflows/ci.yml` corre en cada pull request y en cada push a `main`: el backend con PostgreSQL 17 de servicio (Ruff, migraciones y pytest) y el frontend (ESLint, Vitest y build).
