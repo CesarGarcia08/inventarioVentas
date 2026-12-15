@@ -31,6 +31,8 @@ TABLAS = {
     "ventas",
     "detalle_venta",
     "promociones",
+    "devoluciones",
+    "detalle_devolucion",
 }
 
 
@@ -124,6 +126,8 @@ def test_la_migracion_0004_agrega_y_quita_la_clave_foranea_de_compra_id(url_base
             "ventas",
             "detalle_venta",
             "promociones",
+            "devoluciones",
+            "detalle_devolucion",
         }
         assert fk not in claves_foraneas(url_base_real, "movimientos_inventario")
 
@@ -138,7 +142,13 @@ def test_la_migracion_0005_agrega_y_quita_la_clave_foranea_de_venta_id(url_base_
     fk = "fk_movimientos_inventario_venta_id_ventas"
     try:
         command.downgrade(config, "0004")
-        assert tablas(url_base_real) == TABLAS - {"ventas", "detalle_venta", "promociones"}
+        assert tablas(url_base_real) == TABLAS - {
+            "ventas",
+            "detalle_venta",
+            "promociones",
+            "devoluciones",
+            "detalle_devolucion",
+        }
         assert fk not in claves_foraneas(url_base_real, "movimientos_inventario")
 
         command.upgrade(config, "0005")
@@ -199,7 +209,11 @@ def test_la_migracion_0006_agrega_y_quita_promociones_y_su_clave_foranea(url_bas
     config = config_alembic(url_base_real)
     try:
         command.downgrade(config, "0005")
-        assert tablas(url_base_real) == TABLAS - {"promociones"}
+        assert tablas(url_base_real) == TABLAS - {
+            "promociones",
+            "devoluciones",
+            "detalle_devolucion",
+        }
         columnas = {
             c["name"] for c in inspect(create_engine(url_base_real)).get_columns("detalle_venta")
         }
@@ -373,6 +387,63 @@ def test_bajar_la_migracion_0004_conserva_los_movimientos_de_compra(url_base_rea
         with motor.connect() as conexion:
             assert conexion.scalar(text("SELECT compra_id FROM movimientos_inventario")) == 1
             assert conexion.scalar(text("SELECT stock FROM variantes")) == 3
+    finally:
+        motor.dispose()
+        command.downgrade(config, "base")
+        command.upgrade(config, "head")
+
+
+def test_la_migracion_0007_agrega_y_quita_las_devoluciones_y_la_clave_foranea(url_base_real):
+    config = config_alembic(url_base_real)
+    fk = "fk_movimientos_inventario_devolucion_id_devoluciones"
+    try:
+        command.downgrade(config, "0006")
+        assert tablas(url_base_real) == TABLAS - {"devoluciones", "detalle_devolucion"}
+        assert fk not in claves_foraneas(url_base_real, "movimientos_inventario")
+
+        command.upgrade(config, "head")
+        assert tablas(url_base_real) == TABLAS
+        assert fk in claves_foraneas(url_base_real, "movimientos_inventario")
+        assert claves_foraneas(url_base_real, "devoluciones") == {
+            "fk_devoluciones_venta_id_ventas",
+            "fk_devoluciones_usuario_id_usuarios",
+        }
+        assert claves_foraneas(url_base_real, "detalle_devolucion") == {
+            "fk_detalle_devolucion_devolucion_id_devoluciones",
+            "fk_detalle_devolucion_detalle_venta_id_detalle_venta",
+        }
+    finally:
+        command.upgrade(config, "head")
+
+
+def test_bajar_la_migracion_0007_conserva_los_movimientos_de_devolucion(url_base_real):
+    config = config_alembic(url_base_real)
+    motor = create_engine(url_base_real)
+    try:
+        command.downgrade(config, "base")
+        command.upgrade(config, "head")
+        with motor.begin() as conexion:
+            sembrar_venta_con_promocion(conexion)
+            conexion.execute(
+                text(
+                    "INSERT INTO devoluciones (venta_id, usuario_id, motivo, monto_base,"
+                    " monto_itbms, monto_reembolso) VALUES (1, 1, 'Talla', 18, 1.26, 19.26)"
+                )
+            )
+            conexion.execute(
+                text(
+                    "INSERT INTO movimientos_inventario (variante_id, usuario_id, tipo, cantidad,"
+                    " stock_resultante, motivo, devolucion_id) "
+                    "VALUES (1, 1, 'devolucion', 1, 3, 'Devolución #1: Talla', 1)"
+                )
+            )
+
+        command.downgrade(config, "0006")
+
+        with motor.connect() as conexion:
+            assert conexion.scalar(text("SELECT devolucion_id FROM movimientos_inventario")) == 1
+            assert conexion.scalar(text("SELECT stock FROM variantes")) == 2
+            assert conexion.scalar(text("SELECT count(*) FROM ventas")) == 1
     finally:
         motor.dispose()
         command.downgrade(config, "base")

@@ -132,7 +132,7 @@ class ArticuloCalculado:
     descuento_limitado: bool
     importe_bruto: Decimal
     importe_neto: Decimal
-    cantidad_devuelta: int = 0  # hasta el issue #9 no hay devoluciones
+    cantidad_devuelta: int = 0  # una venta que aún no se guarda no tiene devoluciones
 
 
 @dataclass

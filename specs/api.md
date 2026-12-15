@@ -33,7 +33,7 @@ Reglas en [`business-rules.md`](business-rules.md) (RN-xx); modelo en [`data-mod
 | 409 | `STOCK_INSUFICIENTE` | Falta stock (venta, ajuste) |
 | 409 | `PRODUCTO_INACTIVO` | Venta de producto inactivo |
 | 409 | `SKU_DUPLICADO`, `VARIANTE_DUPLICADA`, `NOMBRE_DUPLICADO` | Violación de unicidad |
-| 409 | `DEVOLUCION_EXCEDE_VENDIDO` | Más unidades de las vendidas (RN-15) |
+| 409 | `DEVOLUCION_EXCEDE_VENDIDO` | Más unidades de las vendidas, contando devoluciones anteriores (RN-15); `detalle` lista `{detalle_venta_id, vendido, ya_devuelto, solicitado}` |
 | 422 | `VALIDACION_FALLIDA` | Cuerpo o parámetros inválidos; `detalle` lista `{campo, problema}` (incluye motivo vacío, campos prohibidos como `stock` o `descuento`, `precio_venta < precio_costo`, fechas de promoción invertidas, artículo repetido) |
 | 422 | `SIN_DIFERENCIA` | Conteo físico igual al stock (RN-21) |
 | 503 | `ASISTENTE_NO_DISPONIBLE` | Ollama o MCP apagados (RN-26) |
@@ -212,7 +212,7 @@ Reglas de las ventas (decididas en el issue #7, la spec no las fijaba):
 - **Tasa de ITBMS:** variable de entorno `ITBMS_PCT` (7.00 por defecto, de 0 a 100 con 2 decimales); cada venta guarda la que usó en `itbms_pct`.
 - **Movimientos:** un movimiento `venta` por artículo (cantidad negativa), con la venta como origen, quien vende como usuario y motivo `"Venta #<id>"`.
 - **GET /api/ventas:** ADM y VEN ven **todas** las ventas (RN-02, decisión de César), no solo las propias; el vendedor nunca recibe costos (las filas del listado no los llevan en ningún rol). Filtros `desde` y `hasta` (días de `America/Panama`, inclusivos; `desde > hasta` da 422 en `hasta`), `usuario_id`, `pagina` y `tamano` (convención de la sección 1). Orden por `id` descendente. Las filas llevan los mismos campos que el detalle **menos `articulos`**. Un id inexistente da 404 `NO_ENCONTRADO` (`recurso: "venta"`). `PUT`, `PATCH` y `DELETE` dan 405.
-- `cantidad_devuelta` es 0 hasta el issue #9.
+- `cantidad_devuelta` es la suma de las unidades de esa línea ya devueltas (`detalle_devolucion`), 0 si ninguna; se calcula en la misma consulta que la línea (sin una consulta por artículo). En `POST /api/ventas/calcular` siempre es 0 (issue #9).
 - **Producto inactivo y vendedor:** el detalle de `PRODUCTO_INACTIVO` trae `sku` y nombre del producto también al vendedor. Es una excepción consciente a RN-08 (el vendedor no ve productos inactivos en el catálogo): son variantes que él mismo envió, el detalle no lleva costos (RN-09) y la pantalla de venta necesita decirle qué prenda quitar del carrito.
 - **Precio leído al vender:** la venta bloquea las variantes, pero lee el precio y el costo del producto sin bloquearlo. Si el administrador cambia el precio en ese mismo instante, la venta puede quedar con el precio anterior; los CHECK de la base siguen garantizando que los importes guardados sean coherentes entre sí. Para una tienda pequeña se acepta.
 
@@ -229,8 +229,19 @@ Reglas de las ventas (decididas en el issue #7, la spec no las fijaba):
  "articulos": [{"detalle_venta_id": 201, "variante_id": 12, "sku": "CAM-M-AZU", "cantidad": 1,
                 "monto_base": "18.00"}]}
 ```
-(Ejemplo B de RN-15.) Genera un movimiento `devolucion` por artículo. Errores: 409 `DEVOLUCION_EXCEDE_VENDIDO` (`detalle`: `{detalle_venta_id, vendido, ya_devuelto, solicitado}`), 404, 422 (motivo vacío, `prendas_en_buen_estado` ausente o `false`, artículo repetido, artículo que no pertenece a la venta).
+(Ejemplo B de RN-15.) Genera un movimiento `devolucion` por artículo. Errores: 409 `DEVOLUCION_EXCEDE_VENDIDO` (`detalle`: lista de `{detalle_venta_id, vendido, ya_devuelto, solicitado}`), 404, 422 (motivo vacío, `prendas_en_buen_estado` ausente o `false`, artículo repetido, artículo que no pertenece a la venta).
 - `GET /api/devoluciones?venta_id=` y `GET /api/devoluciones/{id}`.
+
+Reglas de las devoluciones (decididas en el issue #9, la spec no las fijaba):
+
+- **Cuerpo:** `venta_id` (entero de 1 a 2 147 483 647), `motivo`, `prendas_en_buen_estado` (booleano JSON estricto, ni `1` ni `"true"`; ausente, `null` o `false` da 422 en ese campo, RN-16) y `articulos` (de 1 a 200, sin `detalle_venta_id` repetido: 422 en `articulos`); cada artículo lleva solo `detalle_venta_id` y `cantidad` (entero de 1 a 2 147 483 647). `motivo`: obligatorio, se recorta, de 1 a **150** caracteres (con 150, el motivo del movimiento `"Devolución #<id>: <motivo>"` siempre cabe en los 200 de RN-20), sin carácter nulo ni sustitutos sueltos. Cualquier otro campo, como `monto_reembolso`, `usuario_id` o `precio`, da 422, igual para ADM y VEN.
+- **Orden de los errores:** 422 del cuerpo, 404 `NO_ENCONTRADO` (`detalle: {"recurso": "venta", "id": n}`), 422 si un `detalle_venta_id` no pertenece a esa venta (campo `articulos`; vale igual si no existe o es de otra venta) y 409 `DEVOLUCION_EXCEDE_VENDIDO`. El `detalle` del 409 es una **lista**, con un elemento `{detalle_venta_id, vendido, ya_devuelto, solicitado}` por cada artículo que se pasa (ordenada por `detalle_venta_id`); no se devuelve ninguno.
+- **Atómica y concurrente:** se bloquea la fila de la venta (`FOR UPDATE`) antes de leer lo ya devuelto, y después las variantes en orden de `id` (RN-22). Dos devoluciones simultáneas de la misma venta se turnan: juntas nunca superan lo vendido ni duplican el ITBMS reembolsado. Un error en cualquier punto deshace todo: sin devolución, detalle, movimientos ni cambio de stock.
+- **Respuesta:** la de arriba (`201`). `fecha` es el inicio de la transacción. Los artículos salen en el orden enviado. `monto_base` del artículo es lo reembolsado ahora por esa línea (RN-15). No lleva costos: es la misma para ADM y VEN (RN-09).
+- **Movimientos:** un movimiento `devolucion` por artículo (cantidad positiva), con la devolución como origen, quien registra como usuario y motivo `"Devolución #<id>: <motivo>"`.
+- **Producto inactivo:** sus variantes admiten devolución (RN-08); el producto no se consulta.
+- **GET /api/devoluciones:** ADM y VEN ven todas (RN-02). Filtros `venta_id` (1 a 2 147 483 647; una venta sin devoluciones o inexistente da lista vacía, no 404), `pagina` y `tamano` (sección 1). Orden por `id` descendente. Las filas llevan los mismos campos que el detalle **menos `articulos`**. `GET /api/devoluciones/{id}` devuelve la devolución completa; un id inexistente da 404 (`recurso: "devolucion"`). `PUT`, `PATCH` y `DELETE` dan 405.
+- **Reembolso con montos cero:** una devolución parcial de una línea de pocos centavos puede dar `monto_base` o `monto_itbms` en `"0.00"`; se acepta.
 
 ## 8. M5 Promociones
 

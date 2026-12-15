@@ -128,9 +128,8 @@ class DetalleVenta(Base):
     def color(self) -> str:
         return self.variante.color
 
-    @property
-    def cantidad_devuelta(self) -> int:
-        return 0  # el issue #9 (devoluciones) lo calcula con la suma de `detalle_devolucion`
+    # `cantidad_devuelta` (unidades ya devueltas, RN-15) la declara `models/devoluciones.py` como
+    # una columna calculada: así viaja en la misma consulta que la línea.
 
     @property
     def promocion(self) -> "PromocionCongelada | None":

@@ -204,6 +204,8 @@ CHECK de tabla: `importe_neto >= costo_unitario * cantidad` (piso de costo, RN-1
 | monto_itbms | NUMERIC(12,2) | NN | CHECK `>= 0` |
 | monto_reembolso | NUMERIC(12,2) | NN | CHECK `= monto_base + monto_itbms` |
 
+Índice `ix_devoluciones_venta_id` en `venta_id` (filtro del listado y suma de lo ya reembolsado; issue #9). Claves foráneas `venta_id` y `usuario_id` `ON DELETE RESTRICT`. Los CHECK se llaman `motivo_no_vacio` (el mismo texto que el de `movimientos_inventario`, no depende del idioma de la base), `monto_base_no_negativo`, `monto_itbms_no_negativo` y `reembolso_exacto`. Los montos los calcula el servicio (RN-15) y no se verifican contra la venta en la base (cruzan tablas). La longitud máxima del `motivo` (150) la valida la API; la base solo exige que no esté vacío.
+
 ### detalle_devolucion (M4, M6)
 
 | Columna | Tipo | Nulo | Restricciones |
@@ -214,8 +216,7 @@ CHECK de tabla: `importe_neto >= costo_unitario * cantidad` (piso de costo, RN-1
 | cantidad | INTEGER | NN | CHECK `> 0` |
 | monto_base | NUMERIC(12,2) | NN | CHECK `>= 0` (RN-15) |
 
-UNIQUE `(devolucion_id, detalle_venta_id)`. "No devolver más de lo vendido" (RN-15) no se expresa como `CHECK`:
-el servicio bloquea la fila de `detalle_venta` (`FOR UPDATE`) y compara con la suma de `detalle_devolucion.cantidad`.
+UNIQUE `(devolucion_id, detalle_venta_id)`; índice `ix_detalle_devolucion_detalle_venta_id` en `detalle_venta_id` (suma de lo ya devuelto y `cantidad_devuelta`). Claves foráneas `ON DELETE RESTRICT`; CHECK `cantidad_positiva` y `monto_base_no_negativo`. "No devolver más de lo vendido" (RN-15) no se expresa como `CHECK`: el servicio bloquea la fila de `ventas` (`FOR UPDATE`, decidido en el issue #9: así también se turna el ITBMS acumulado de toda la venta, no solo cada línea) y compara con la suma de `detalle_devolucion.cantidad` de la línea. `detalle_venta.cantidad_devuelta` no es una columna: se calcula con esa suma.
 
 ### movimientos_inventario (M6)
 
@@ -233,7 +234,7 @@ el servicio bloquea la fila de `detalle_venta` (`FOR UPDATE`) y compara con la s
 | compra_id | INTEGER | NULL | FK `compras.id` |
 | devolucion_id | INTEGER | NULL | FK `devoluciones.id` |
 
-Las tres claves foráneas de origen se agregan en la migración que crea cada tabla (#7 `ventas`, #6 `compras`, #9 `devoluciones`); mientras tanto son columnas `INTEGER` sin FK, pero con el CHECK de origen ya activo. `compra_id` ya tiene su FK (`ON DELETE RESTRICT`) desde la migración `0004` (issue #6) y `venta_id` desde la `0005` (issue #7); al bajar esas migraciones los movimientos conservan su `compra_id` o `venta_id` sin FK. El servicio recorta el `motivo` y limita su largo a 200 caracteres.
+Las tres claves foráneas de origen se agregaron en la migración que crea cada tabla (#6 `compras`, #7 `ventas`, #9 `devoluciones`); antes eran columnas `INTEGER` sin FK, pero con el CHECK de origen ya activo. Las tres son `ON DELETE RESTRICT`: `compra_id` desde la migración `0004` (issue #6), `venta_id` desde la `0005` (issue #7) y `devolucion_id` desde la `0007` (issue #9). Al bajar esas migraciones los movimientos conservan su `compra_id`, `venta_id` o `devolucion_id` sin FK. El servicio recorta el `motivo` y limita su largo a 200 caracteres.
 
 CHECK de signo: `tipo IN ('inventario_inicial','entrada_compra','devolucion') => cantidad > 0`;
 `tipo IN ('venta','ajuste_dano','ajuste_extravio') => cantidad < 0`; `ajuste_conteo` cualquiera.
