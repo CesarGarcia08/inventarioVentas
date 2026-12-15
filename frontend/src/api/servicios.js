@@ -62,3 +62,19 @@ export const promociones = {
   crear: (datos) => api.post('/promociones', datos),
   cambiar: (id, datos) => api.patch(`/promociones/${id}`, datos),
 }
+
+// Reportes, alertas y asistente: solo administrador.
+export const reportes = {
+  ventasPorDia: (parametros) => api.get('/reportes/ventas-por-dia', { parametros }),
+  masVendidos: (parametros) => api.get('/reportes/mas-vendidos', { parametros }),
+  valorInventario: () => api.get('/reportes/valor-inventario'),
+}
+
+export const alertas = {
+  listar: (parametros) => api.get('/alertas-stock', { parametros }),
+}
+
+export const asistente = {
+  // La respuesta tarda de medio minuto a 2 minutos; el cliente no impone un límite propio (el backend corta a los 180 s).
+  consultar: (pregunta, opciones) => api.post('/asistente/consultas', { pregunta }, opciones),
+}

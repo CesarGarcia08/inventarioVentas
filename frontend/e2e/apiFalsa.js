@@ -288,6 +288,197 @@ export function crearApiFalsa() {
     return null
   }
 
+  // ---- Reportes, alertas y asistente (specs/api.md secciones 10 y 11) ----
+  // Historia de la tienda anterior a las ventas "vivas" de arriba: [fecha, [[producto, talla, unidades], ...]] (una entrada = una venta).
+  // Los reportes suman esto y las ventas y devoluciones reales de la API falsa, así que todo cuadra con las demás pantallas.
+  const HISTORIA_VENTAS = [
+    ['2026-12-01', [['Camiseta básica', 'M', 3], ['Jean slim', '32', 1]]],
+    ['2026-12-02', [['Blusa de lino', 'S', 2]]],
+    ['2026-12-02', [['Jean slim', '30', 1], ['Cinturón de cuero', 'Única', 1]]],
+    ['2026-12-04', [['Vestido floral', 'M', 1]]],
+    ['2026-12-05', [['Camiseta básica', 'L', 4], ['Chaqueta de mezclilla', 'M', 1]]],
+    ['2026-12-06', [['Jean slim', '32', 2]]],
+    ['2026-12-08', [['Falda plisada', 'S', 2], ['Camiseta básica', 'M', 2]]],
+    ['2026-12-10', [['Jean slim', '32', 3], ['Jean slim', '34', 1]]],
+    ['2026-12-11', [['Blusa de lino', 'M', 1]]],
+    ['2026-12-12', [['Camiseta básica', 'M', 5], ['Cinturón de cuero', 'Única', 2]]],
+    ['2026-12-13', [['Vestido floral', 'S', 2], ['Jean slim', '30', 2]]],
+  ]
+  // [fecha, producto, talla, unidades]. La del 9 cae en un día sin ventas: ese día el neto es negativo.
+  const HISTORIA_DEVOLUCIONES = [
+    ['2026-12-09', 'Camiseta básica', 'M', 1],
+    ['2026-12-12', 'Jean slim', '32', 1],
+  ]
+  const productoPorNombre = (nombre) => productos.find((p) => p.nombre === nombre)
+  const conItbms = (bruto) => redondear(bruto * ITBMS_CENT, 10000) + bruto
+
+  // { ventas: [{ fecha, total, lineas }], devoluciones: [{ fecha, reembolso, lineas }] }, con lineas = [{ producto, talla, cantidad }]
+  function hechosDeReportes() {
+    const lineaVariante = (varianteId, cantidad) => {
+      const v = variantes.find((x) => x.id === varianteId)
+      return { producto: productos.find((p) => p.id === v.producto_id), talla: v.talla, cantidad }
+    }
+    return {
+      ventas: [
+        ...HISTORIA_VENTAS.map(([fecha, items]) => ({
+          fecha,
+          total: conItbms(items.reduce((suma, [nombre, , c]) => suma + centavos(productoPorNombre(nombre).precio_venta) * c, 0)),
+          lineas: items.map(([nombre, talla, cantidad]) => ({ producto: productoPorNombre(nombre), talla, cantidad })),
+        })),
+        ...ventas.map((v) => ({ fecha: v.fecha.slice(0, 10), total: centavos(v.total), lineas: v.lineas.map((l) => lineaVariante(l.variante_id, l.cantidad)) })),
+      ],
+      devoluciones: [
+        ...HISTORIA_DEVOLUCIONES.map(([fecha, nombre, talla, cantidad]) => ({
+          fecha,
+          reembolso: conItbms(centavos(productoPorNombre(nombre).precio_venta) * cantidad),
+          lineas: [{ producto: productoPorNombre(nombre), talla, cantidad }],
+        })),
+        ...devoluciones.map((d) => ({ fecha: d.fecha.slice(0, 10), reembolso: centavos(d.monto_reembolso), lineas: d.articulos.map((a) => lineaVariante(a.variante_id, a.cantidad)) })),
+      ],
+    }
+  }
+  const sumarDia = (texto, n) => new Date(Date.parse(`${texto}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
+  const diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86400000) + 1
+
+  function validarRango(consulta) {
+    for (const campo of ['desde', 'hasta']) {
+      if (!fechaReal(consulta[campo])) return invalido(campo, 'Es obligatoria y debe ser una fecha real AAAA-MM-DD.')
+    }
+    if (consulta.desde > consulta.hasta) return invalido('hasta', 'No puede ser anterior a desde.')
+    if (diasEntre(consulta.desde, consulta.hasta) > 366) return invalido('hasta', 'El rango no puede pasar de 366 días.')
+    return null
+  }
+
+  function ventasPorDia(desde, hasta) {
+    const { ventas: vs, devoluciones: ds } = hechosDeReportes()
+    const dias = []
+    const suma = { num_ventas: 0, ventas: 0, devoluciones: 0 }
+    for (let fecha = desde; fecha <= hasta; fecha = sumarDia(fecha, 1)) {
+      const delDia = vs.filter((v) => v.fecha === fecha)
+      const ventasTotal = delDia.reduce((s, v) => s + v.total, 0)
+      const devolTotal = ds.filter((d) => d.fecha === fecha).reduce((s, d) => s + d.reembolso, 0)
+      dias.push({ fecha, num_ventas: delDia.length, ventas_total: aTexto(ventasTotal), devoluciones_total: aTexto(devolTotal), neto: aTexto(ventasTotal - devolTotal) })
+      suma.num_ventas += delDia.length
+      suma.ventas += ventasTotal
+      suma.devoluciones += devolTotal
+    }
+    return { desde, hasta, dias, totales: { num_ventas: suma.num_ventas, ventas_total: aTexto(suma.ventas), devoluciones_total: aTexto(suma.devoluciones), neto: aTexto(suma.ventas - suma.devoluciones) } }
+  }
+
+  // Devuelve { cuerpo } o { falla } (una respuesta de error).
+  function masVendidos(consulta) {
+    const falla = validarRango(consulta)
+    if (falla) return { falla }
+    const agrupar = consulta.agrupar_por ?? 'producto'
+    if (!['producto', 'talla'].includes(agrupar)) return { falla: invalido('agrupar_por', 'Debe ser producto o talla.') }
+    const limite = consulta.limite === undefined ? 10 : Number(consulta.limite)
+    if (!Number.isInteger(limite) || limite < 1 || limite > 100) return { falla: invalido('limite', 'Debe ser un entero de 1 a 100.') }
+    let categoria = null
+    if (consulta.categoria_id !== undefined && consulta.categoria_id !== '') {
+      const id = Number(consulta.categoria_id)
+      if (!Number.isInteger(id) || id < 1 || id > 2147483647) return { falla: invalido('categoria_id', 'Debe ser un entero positivo.') }
+      categoria = categorias.find((c) => c.id === id)
+      if (!categoria) return { falla: noEncontrado('categoria', id) }
+    }
+    const { ventas: vs, devoluciones: ds } = hechosDeReportes()
+    const grupos = new Map()
+    const sumar = (l, signo) => {
+      if (categoria && l.producto.categoria_id !== categoria.id) return
+      const llave = agrupar === 'producto' ? l.producto.id : l.talla.toLowerCase()
+      const grupo = grupos.get(llave) ?? { clave: agrupar === 'producto' ? l.producto.nombre : l.talla, producto_id: l.producto.id, unidades: 0 }
+      if (agrupar === 'talla' && l.talla < grupo.clave) grupo.clave = l.talla
+      grupo.unidades += signo * l.cantidad
+      grupos.set(llave, grupo)
+    }
+    for (const v of vs) if (v.fecha >= consulta.desde && v.fecha <= consulta.hasta) v.lineas.forEach((l) => sumar(l, 1))
+    for (const d of ds) if (d.fecha >= consulta.desde && d.fecha <= consulta.hasta) d.lineas.forEach((l) => sumar(l, -1))
+    const items = [...grupos.values()]
+      .filter((g) => g.unidades > 0)
+      .sort((a, b) => b.unidades - a.unidades || (agrupar === 'producto' ? a.producto_id - b.producto_id : a.clave < b.clave ? -1 : a.clave > b.clave ? 1 : 0))
+      .slice(0, limite)
+      .map((g) => (agrupar === 'producto' ? { clave: g.clave, producto_id: g.producto_id, unidades: g.unidades } : { clave: g.clave, unidades: g.unidades }))
+    return { cuerpo: { agrupar_por: agrupar, desde: consulta.desde, hasta: consulta.hasta, categoria: categoria ? cuentaCat(categoria) : null, items } }
+  }
+
+  function valorInventario() {
+    let costo = 0
+    let venta = 0
+    let unidades = 0
+    for (const v of variantes) {
+      const p = productos.find((x) => x.id === v.producto_id)
+      costo += v.stock * centavos(p.precio_costo)
+      venta += v.stock * centavos(p.precio_venta)
+      unidades += v.stock
+    }
+    return { valor_costo: aTexto(costo), valor_venta: aTexto(venta), unidades, variantes: variantes.length }
+  }
+
+  // Alertas: 2 abiertas (una enviada y una fallida) y 21 repuestas, para tener dos páginas en "todas".
+  const alertas = []
+  alertas.push(
+    { id: 23, variante_id: 15, stock_al_emitir: 3, stock_minimo: 3, emitida_en: ISO('2026-12-14', '14:05:00'), estado_envio: 'fallida', error_envio: 'n8n no responde', repuesta_en: null },
+    { id: 24, variante_id: 16, stock_al_emitir: 2, stock_minimo: 2, emitida_en: ISO('2026-12-14', '15:30:00'), estado_envio: 'enviada', error_envio: null, repuesta_en: null },
+  )
+  for (let i = 1; i <= 21; i += 1) {
+    const dia = String(i).padStart(2, '0')
+    const fallida = i % 7 === 0
+    alertas.push({
+      id: i, variante_id: variantes[(i * 5) % variantes.length].id, stock_al_emitir: 2 + (i % 2), stock_minimo: 3, emitida_en: ISO(`2026-11-${dia}`, '10:15:00'),
+      estado_envio: fallida ? 'fallida' : 'enviada', error_envio: fallida ? 'n8n no responde' : null, repuesta_en: ISO(`2026-11-${String(Math.min(i + 3, 30)).padStart(2, '0')}`, '16:40:00'),
+    })
+  }
+  const salidaAlerta = (a) => {
+    const v = variantes.find((x) => x.id === a.variante_id)
+    const p = productos.find((x) => x.id === v.producto_id)
+    return { id: a.id, variante_id: v.id, sku: v.sku, producto: p.nombre, talla: v.talla, color: v.color, stock_al_emitir: a.stock_al_emitir, stock_minimo: a.stock_minimo, emitida_en: a.emitida_en, estado_envio: a.estado_envio, error_envio: a.error_envio, repuesta_en: a.repuesta_en }
+  }
+
+  // Asistente: responde por palabras clave con el resultado real de la herramienta (el mismo JSON de los reportes). Cada pregunta es independiente.
+  const sinAcentos = (t) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+  const MES = { desde: '2026-12-01', hasta: '2026-12-31' }
+  const itemMcp = (v) => {
+    const p = productos.find((x) => x.id === v.producto_id)
+    return { variante_id: v.id, sku: v.sku, producto_id: p.id, producto: p.nombre, categoria: categorias.find((c) => c.id === p.categoria_id).nombre, talla: v.talla, color: v.color, stock: v.stock, stock_minimo: v.stock_minimo, stock_bajo: v.stock <= v.stock_minimo, producto_activo: p.activo }
+  }
+  function responderAsistente(pregunta) {
+    const t = sinAcentos(pregunta)
+    if (/stock bajo|stock minimo|poco stock/.test(t)) {
+      const items = variantes.filter((v) => v.stock <= v.stock_minimo).sort((a, b) => a.sku.localeCompare(b.sku)).map(itemMcp)
+      return { respuesta: `Hay ${items.length} variantes con el stock en el mínimo o por debajo: ${items.map((i) => i.sku).join(' y ')}.`, herramientas_usadas: [{ nombre: 'stock_bajo', argumentos: {}, resultado: { total: items.length, mostrados: items.length, truncado: false, items } }] }
+    }
+    if (/mas vendid|tallas|vendieron/.test(t)) {
+      const jeans = t.includes('jean')
+      const porTalla = t.includes('talla')
+      const argumentos = { ...(jeans ? { categoria: 'Jeans' } : {}), ...MES, agrupar_por: porTalla ? 'talla' : 'producto' }
+      const { cuerpo } = masVendidos({ ...MES, agrupar_por: argumentos.agrupar_por, categoria_id: jeans ? String(cat('Jeans').id) : undefined })
+      const [primero, segundo] = cuerpo.items
+      const texto = primero ? `Este mes ${porTalla ? 'la talla' : 'el producto'} ${primero.clave} fue ${porTalla ? 'la más vendida' : 'el más vendido'} (${primero.unidades} unidades)${segundo ? `, seguido de ${segundo.clave} (${segundo.unidades}).` : '.'}` : 'No hubo ventas netas este mes.'
+      return { respuesta: texto, herramientas_usadas: [{ nombre: 'mas_vendidos', argumentos, resultado: cuerpo }] }
+    }
+    if (/vendimos|ventas|devoluciones|cuanto vend/.test(t)) {
+      const reporte = ventasPorDia(MES.desde, MES.hasta)
+      const conMovimiento = reporte.dias.filter((d) => d.num_ventas > 0 || d.ventas_total !== '0.00' || d.devoluciones_total !== '0.00')
+      return {
+        respuesta: `Este mes se vendió B/. ${reporte.totales.ventas_total} en ${reporte.totales.num_ventas} ventas y se devolvió B/. ${reporte.totales.devoluciones_total}; el neto es B/. ${reporte.totales.neto}.`,
+        herramientas_usadas: [{ nombre: 'ventas_por_periodo', argumentos: MES, resultado: { ...reporte, dias: conMovimiento, dias_sin_movimiento: reporte.dias.length - conMovimiento.length } }],
+      }
+    }
+    if (/inventario|vale|valor/.test(t)) {
+      const r = valorInventario()
+      return { respuesta: `El inventario vale B/. ${r.valor_costo} a precio de costo y B/. ${r.valor_venta} a precio de venta (${r.unidades} unidades en ${r.variantes} variantes).`, herramientas_usadas: [{ nombre: 'valor_inventario', argumentos: {}, resultado: r }] }
+    }
+    if (/stock|unidades|cuantas|hay /.test(t)) {
+      const producto = productos.find((p) => t.includes(sinAcentos(p.nombre).split(' ')[0]))
+      const elegidas = variantes.filter((v) => !producto || v.producto_id === producto.id)
+      const items = elegidas.sort((a, b) => a.sku.localeCompare(b.sku)).map(itemMcp)
+      return {
+        respuesta: `Encontré ${items.length} variantes${producto ? ` de ${producto.nombre}` : ''} con ${items.reduce((s, i) => s + i.stock, 0)} unidades en total.`,
+        herramientas_usadas: [{ nombre: 'consultar_stock', argumentos: producto ? { producto: producto.nombre.split(' ')[0].toLowerCase() } : {}, resultado: { total: items.length, mostrados: items.length, truncado: false, items } }],
+      }
+    }
+    return { respuesta: 'No encontré datos de la tienda para responder esa pregunta. Prueba preguntando por stock, ventas, más vendidos o el valor del inventario.', herramientas_usadas: [] }
+  }
+
   // Rutas: [método, patrón, manejador({consulta, cuerpo, usuario, params})]
   const rutas = [
     ['GET', /^\/salud$/, () => ({ estado: 200, cuerpo: { estado: 'ok', base_de_datos: 'disponible' } }), { publica: true }],
@@ -563,6 +754,35 @@ export function crearApiFalsa() {
       if ('descuento_pct' in cuerpo) p.descuento_pct = (Math.round(Number(cuerpo.descuento_pct) * 100) / 100).toFixed(2)
       return { estado: 200, cuerpo: salidaPromocion(p) }
     }],
+
+    ['GET', /^\/reportes\/ventas-por-dia$/, ({ usuario, consulta }) => {
+      const prohibido = soloAdmin(usuario); if (prohibido) return prohibido
+      const falla = validarRango(consulta); if (falla) return falla
+      return { estado: 200, cuerpo: ventasPorDia(consulta.desde, consulta.hasta) }
+    }],
+    ['GET', /^\/reportes\/mas-vendidos$/, ({ usuario, consulta }) => {
+      const prohibido = soloAdmin(usuario); if (prohibido) return prohibido
+      const r = masVendidos(consulta)
+      return r.falla ?? { estado: 200, cuerpo: r.cuerpo }
+    }],
+    ['GET', /^\/reportes\/valor-inventario$/, ({ usuario }) => {
+      const prohibido = soloAdmin(usuario); if (prohibido) return prohibido
+      return { estado: 200, cuerpo: valorInventario() }
+    }],
+    ['GET', /^\/alertas-stock$/, ({ usuario, consulta }) => {
+      const prohibido = soloAdmin(usuario); if (prohibido) return prohibido
+      const estado = consulta.estado ?? 'abiertas'
+      if (!['abiertas', 'todas'].includes(estado)) return invalido('estado', 'Debe ser abiertas o todas.')
+      const lista = alertas.filter((a) => estado === 'todas' || a.repuesta_en === null).sort((a, b) => (a.emitida_en < b.emitida_en ? 1 : a.emitida_en > b.emitida_en ? -1 : b.id - a.id))
+      const pagina = paginar(lista, consulta)
+      return { estado: 200, cuerpo: { ...pagina, items: pagina.items.map(salidaAlerta) } }
+    }],
+    ['POST', /^\/asistente\/consultas$/, ({ usuario, cuerpo }) => {
+      const prohibido = soloAdmin(usuario); if (prohibido) return prohibido
+      const extra = soloClaves(cuerpo ?? {}, ['pregunta']); if (extra) return invalido(extra, 'Campo no permitido.')
+      const falla = validarTexto(cuerpo?.pregunta, 'pregunta', 1000); if (falla) return falla
+      return { estado: 200, cuerpo: responderAsistente(cuerpo.pregunta.trim()) }
+    }],
   ]
   function cuentaCat(c) { return { id: c.id, nombre: c.nombre } }
 
@@ -607,7 +827,7 @@ export function crearApiFalsa() {
   return {
     responder,
     solicitudes: registro,
-    datos: { categorias, productos, variantes, proveedores, compras, movimientos, promociones, ventas, devoluciones },
+    datos: { categorias, productos, variantes, proveedores, compras, movimientos, promociones, ventas, devoluciones, alertas },
     // Hace que las próximas `veces` solicitudes (-1 = siempre) a esa ruta devuelvan `respuesta`.
     forzar(metodo, patron, respuesta, veces = -1) {
       forzados.push({ metodo, patron, respuesta, veces })

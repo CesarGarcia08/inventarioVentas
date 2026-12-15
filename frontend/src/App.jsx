@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import LimiteErrores from './componentes/LimiteErrores.jsx'
 import Layout from './componentes/Layout.jsx'
 import RutaProtegida from './componentes/RutaProtegida.jsx'
+import Alertas from './paginas/Alertas.jsx'
+import Asistente from './paginas/Asistente.jsx'
 import AjusteInventario from './paginas/AjusteInventario.jsx'
 import Categorias from './paginas/Categorias.jsx'
 import CompraDetalle from './paginas/CompraDetalle.jsx'
@@ -20,6 +22,7 @@ import ProveedorFormulario from './paginas/ProveedorFormulario.jsx'
 import PromocionFormulario from './paginas/PromocionFormulario.jsx'
 import Promociones from './paginas/Promociones.jsx'
 import Proveedores from './paginas/Proveedores.jsx'
+import Reportes from './paginas/Reportes.jsx'
 import Vender from './paginas/Vender.jsx'
 import VentaDetalle from './paginas/VentaDetalle.jsx'
 import Ventas from './paginas/Ventas.jsx'
@@ -60,6 +63,9 @@ export default function App() {
               <Route path="/compras/:id" element={<CompraDetalle />} />
               <Route path="/inventario/ajustes" element={<AjusteInventario />} />
               <Route path="/inventario/movimientos" element={<Movimientos />} />
+              <Route path="/reportes" element={<Reportes />} />
+              <Route path="/alertas" element={<Alertas />} />
+              <Route path="/asistente" element={<Asistente />} />
             </Route>
             <Route path="*" element={<NoEncontrada />} />
           </Route>

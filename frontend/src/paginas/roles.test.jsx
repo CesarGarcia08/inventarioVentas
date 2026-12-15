@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { crearApiFalsa } from '../../e2e/apiFalsa.js'
 import { renderizarApp } from '../pruebas/ayudas.jsx'
 
-const RUTAS_ADMIN = ['/promociones/nueva', '/promociones/4/editar', '/categorias', '/proveedores', '/proveedores/nuevo', '/compras', '/compras/nueva', '/inventario/ajustes', '/inventario/movimientos', '/productos/nuevo', '/productos/7/editar', '/productos/7/variantes/nueva', '/variantes/15/editar']
+const RUTAS_ADMIN = ['/promociones/nueva', '/promociones/4/editar', '/categorias', '/proveedores', '/proveedores/nuevo', '/compras', '/compras/nueva', '/inventario/ajustes', '/inventario/movimientos', '/productos/nuevo', '/productos/7/editar', '/productos/7/variantes/nueva', '/variantes/15/editar', '/reportes', '/alertas', '/asistente']
 
 describe('roles', () => {
   it('el administrador ve su menú completo y las opciones aún no hechas como texto, no como enlaces', async () => {
     renderizarApp('/productos')
     const menu = await screen.findByRole('navigation', { name: 'Menú principal' })
     const enlaces = within(menu).getAllByRole('link').map((a) => a.textContent)
-    expect(enlaces).toEqual(['Productos', 'Categorías', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones', 'Proveedores', 'Compras', 'Ajustar inventario', 'Movimientos'])
+    expect(enlaces).toEqual(['Productos', 'Categorías', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones', 'Proveedores', 'Compras', 'Ajustar inventario', 'Movimientos', 'Reportes', 'Alertas de stock', 'Asistente de IA'])
     expect(screen.queryByText('Más adelante')).not.toBeInTheDocument()
   })
 
@@ -28,7 +28,33 @@ describe('roles', () => {
     expect(await screen.findByText(/solo para administradores/)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Productos', level: 1 })).toBeInTheDocument()
     const pedidas = api.solicitudes.map((s) => s.ruta)
-    expect(pedidas.filter((r) => /compras|proveedores|inventario/.test(r))).toEqual([])
+    expect(pedidas.filter((r) => /compras|proveedores|inventario|reportes|alertas|asistente/.test(r))).toEqual([])
+  })
+
+  it('el vendedor no ve el grupo Negocio ni sus enlaces, y tampoco por la URL con parámetros', async () => {
+    const api = crearApiFalsa()
+    renderizarApp('/reportes?desde=2026-12-01&hasta=2026-12-15', { rol: 'vendedor', api })
+    expect(await screen.findByText(/solo para administradores/)).toBeInTheDocument()
+    const menu = screen.getByRole('navigation', { name: 'Menú principal' })
+    for (const nombre of ['Reportes', 'Alertas de stock', 'Asistente de IA']) expect(within(menu).queryByRole('link', { name: nombre })).not.toBeInTheDocument()
+    expect(within(menu).queryByRole('heading', { name: 'Negocio', hidden: true })).not.toBeInTheDocument()
+    expect(api.solicitudes.filter((s) => /reportes|alertas|asistente/.test(s.ruta))).toEqual([])
+  })
+
+  it('el administrador tiene el grupo Negocio en el menú', async () => {
+    renderizarApp('/productos')
+    const menu = await screen.findByRole('navigation', { name: 'Menú principal' })
+    expect(within(menu).getByRole('heading', { name: 'Negocio', hidden: true })).toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: 'Reportes' })).toHaveAttribute('href', '/reportes')
+    expect(within(menu).getByRole('link', { name: 'Alertas de stock' })).toHaveAttribute('href', '/alertas')
+    expect(within(menu).getByRole('link', { name: 'Asistente de IA' })).toHaveAttribute('href', '/asistente')
+  })
+
+  it('el servidor también rechaza al vendedor: reportes, alertas y asistente dan 403 en la API falsa', () => {
+    const api = crearApiFalsa()
+    for (const [metodo, ruta, consulta] of [['GET', '/reportes/ventas-por-dia', { desde: '2026-12-01', hasta: '2026-12-02' }], ['GET', '/reportes/mas-vendidos', {}], ['GET', '/reportes/valor-inventario', {}], ['GET', '/alertas-stock', {}], ['POST', '/asistente/consultas', {}]]) {
+      expect(api.responder({ metodo, ruta, consulta, cuerpo: { pregunta: 'x' }, token: 'token-vendedor' }).estado).toBe(403)
+    }
   })
 
   it.each(RUTAS_ADMIN)('el administrador puede abrir %s', async (ruta) => {

@@ -17,6 +17,9 @@ const ICONOS = {
   '/promociones': 'M4 12 12 4h8v8l-8 8ZM15.5 8.5h.01',
   '/inventario/ajustes': 'M5 4v16M12 4v16M19 4v16M3 9h4M10 15h4M17 8h4',
   '/inventario/movimientos': 'M4 8h14l-3-3M20 16H6l3 3',
+  '/reportes': 'M5 20V10M12 20V4M19 20v-7M3 20h18',
+  '/alertas': 'M6 17h12l-1.5-2v-5a4.5 4.5 0 0 0-9 0v5ZM10 20a2 2 0 0 0 4 0',
+  '/asistente': 'M4 5h16v11H9l-5 4ZM8 9h8M8 12h5',
 }
 // Ventas, devoluciones y promociones las usan los dos roles; el vendedor ve las promociones vigentes, sin editarlas.
 const GRUPO_VENTAS = {
@@ -28,6 +31,7 @@ const MENU_ADMINISTRADOR = [
   GRUPO_VENTAS,
   { titulo: 'Abastecimiento', enlaces: [['/proveedores', 'Proveedores'], ['/compras', 'Compras']] },
   { titulo: 'Inventario', enlaces: [['/inventario/ajustes', 'Ajustar inventario'], ['/inventario/movimientos', 'Movimientos']] },
+  { titulo: 'Negocio', enlaces: [['/reportes', 'Reportes'], ['/alertas', 'Alertas de stock'], ['/asistente', 'Asistente de IA']] },
 ]
 const MENU_VENDEDOR = [{ titulo: 'Catálogo', enlaces: [['/productos', 'Productos']] }, GRUPO_VENTAS]
 
