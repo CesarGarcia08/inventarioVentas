@@ -98,6 +98,10 @@ npm run dev
 
 Abre <http://localhost:5173>. Vite reenvía `/api` al backend en el puerto 8000, por eso el backend no usa CORS.
 
+### Estructura del frontend
+
+`frontend/src/` se organiza así: `api/` (cliente único de la API y una función por ruta), `sesion/` (sesión y token en `sessionStorage`), `componentes/` (menú, campos, avisos, estados y paginación), `paginas/` (una por pantalla), `utilidades/` y `pruebas/` (ayudas de Vitest). Las rutas son `/iniciar-sesion`, `/productos`, `/categorias`, `/proveedores`, `/compras`, `/inventario/ajustes` e `/inventario/movimientos`. El vendedor solo ve Productos; si escribe otra dirección vuelve a Productos. La tipografía Archivo (licencia OFL, aviso en `src/fuentes/LICENCIA-ARCHIVO.txt`) se sirve desde `src/fuentes/archivo.woff2`, sin internet. El diseño visual sigue la maqueta aprobada (menú de mezclilla, hilo mostaza, perchero animado del inicio de sesión en `componentes/Perchero.jsx`, prendas SVG en `componentes/Prenda.jsx`); el boceto funcional original está en `docs/bocetos/issue-14.html`. Las pantallas usan solo lo que devuelve la API: el listado de productos no trae variantes, así que tallas, colores y stock se ven en el detalle.
+
 ### Pruebas y análisis del frontend
 
 ```powershell
@@ -109,7 +113,7 @@ npm run build
 
 ### Pruebas en el navegador (Playwright)
 
-Requieren Google Chrome y el archivo `.env` (PostgreSQL en marcha). Playwright levanta el backend y Vite, o reutiliza los que ya estén corriendo.
+Requieren Google Chrome y haber corrido `uv sync` en `backend/` (el `webServer` de Playwright levanta el backend y Vite, o reutiliza los que ya estén corriendo). Las pruebas de la interfaz simulan `/api` con `page.route` (`frontend/e2e/apiFalsa.js`): no escriben en la base ni usan sus usuarios. Si los puertos 5173 u 8000 están ocupados, define `PERCHA_PUERTO_WEB` y `PERCHA_PUERTO_API` (por ejemplo `$env:PERCHA_PUERTO_WEB = "5183"`).
 
 ```powershell
 cd frontend
@@ -117,7 +121,7 @@ npm run e2e
 npm run e2e:ver
 ```
 
-`e2e` corre las pruebas en tamaño de escritorio y de celular y guarda capturas en `test-results/`; `npx playwright show-report` abre el informe. `e2e:ver` abre una ventana para verlas paso a paso. Usan la base de `DATABASE_URL`, así que por ahora solo leen datos. No corren en la integración continua.
+`e2e` corre las pruebas en tamaño de escritorio y de celular y guarda capturas en `test-results/`; `npx playwright show-report` abre el informe. `e2e:ver` abre una ventana para verlas paso a paso. No corren en la integración continua.
 
 ## Integración continua
 

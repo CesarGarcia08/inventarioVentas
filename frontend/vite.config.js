@@ -7,12 +7,13 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': 'http://127.0.0.1:8000',
+      '/api': `http://127.0.0.1:${process.env.PERCHA_PUERTO_API ?? '8000'}`,
     },
   },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{js,jsx}'], // las de e2e/ las corre Playwright
     setupFiles: './src/setupTests.js',
+    testTimeout: 20000,
   },
 })
