@@ -12,6 +12,7 @@ from app.api import (
     productos,
     promociones,
     proveedores,
+    reportes,
     salud,
     variantes,
     ventas,
@@ -42,6 +43,7 @@ def crear_app() -> FastAPI:
     app.include_router(promociones.router, prefix="/api")
     app.include_router(ventas.router, prefix="/api")
     app.include_router(devoluciones.router, prefix="/api")
+    app.include_router(reportes.router, prefix="/api")
     return app
 
 

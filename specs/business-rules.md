@@ -227,6 +227,7 @@ cruzados) dentro de la transacción; si dos ventas compiten por la última unida
   equivalente a precio de venta.
 - Cada reporte responde en menos de 3 segundos con los datos de demostración.
 - Los totales descuentan las devoluciones (aprobado en el issue #10).
+- Detalles decididos en el issue #10 (rutas en `api.md`, sección 10): `ventas-por-dia` admite hasta 366 días; `mas-vendidos` omite los grupos con unidades netas de 0 o menos, acepta `limite` de 1 a 100 y agrupa las tallas sin distinguir mayúsculas; las cifras de cada reporte se calculan con una sola sentencia SQL, así que sus números salen de una vista consistente.
 
 ## M8. Consultas con IA
 

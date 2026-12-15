@@ -316,6 +316,17 @@ Con `producto`: `{"clave": "Jean slim", "producto_id": 5, "unidades": 23}`.
 ### GET /api/reportes/valor-inventario
 `{"valor_costo": "1840.00", "valor_venta": "3510.50", "unidades": 112, "variantes": 34}`
 
+Reglas de los reportes (decididas en el issue #10, la spec no las fijaba):
+
+- **Permisos:** solo ADM. Sin sesión 401; vendedor 403 (el rol se revisa antes que los parámetros). Solo `GET`: otro método da 405.
+- **Parámetros:** `desde` y `hasta` (`YYYY-MM-DD`, días de `America/Panama`, ambos inclusivos) son **obligatorios en `ventas-por-dia` y en `mas-vendidos`** (así el JSON de `mas-vendidos` siempre lleva ambas fechas). Faltan o no son fechas válidas: 422 en ese campo. Como en el resto de la API, una fecha con hora exacta `T00:00:00` se acepta como ese día; con otra hora da 422. `desde > hasta`: 422 en `hasta`. Una fecha como `0001-01-01` o `9999-12-31` es válida.
+- **`ventas-por-dia`:** un elemento de `dias` por cada día del rango, en orden cronológico, con ceros si no hubo nada. Un rango de **más de 366 días** da 422 (campo `hasta`): el reporte devuelve una fila por día. Cada venta cuenta en el día de su `fecha` y cada devolución en el día de **su propia** `fecha` (aunque la venta sea de antes del rango, y entonces el `neto` de ese día puede ser negativo). `num_ventas` cuenta ventas, no devoluciones. `totales` es la suma de los `dias`. Las 23:59:59.999999 de Panamá son del día; las 00:00:00 son del día siguiente.
+- **`mas-vendidos`:** `unidades` = unidades vendidas en el período menos unidades devueltas en el período (RN-24). Solo aparecen los grupos con **unidades netas mayores que 0**: un grupo con 0 o menos (todo devuelto) no es "más vendido". `limite` es un entero de 1 a **100** (defecto 10); fuera de rango, 422. `categoria_id` es opcional y de 1 a 2 147 483 647 (fuera de rango, 422); una categoría que no existe da 404 `NO_ENCONTRADO` (`detalle: {"recurso": "categoria", "id": n}`); una categoría sin ventas da `items: []`. `categoria` es `{id, nombre}` o `null` si no se filtró. `agrupar_por` distinto de `producto` o `talla`: 422.
+  - **Por producto** se agrupa por `producto_id` (dos productos con el mismo nombre son dos elementos). Orden: unidades de mayor a menor y, en un empate, `producto_id` ascendente.
+  - **Por talla** se agrupa sin distinguir mayúsculas (`M` y `m` suman juntas) y `clave` es la menor de las escrituras en orden de bytes (`M` antes que `m`). Orden: unidades de mayor a menor y, en un empate, `clave` en orden de bytes (`30` antes que `M`), sin depender de la configuración regional de la base.
+- **`valor-inventario`:** `Σ stock × precio` con el precio **actual** del producto, de todas las variantes (activas o no, con stock cero o no). `unidades` es la suma de stocks y `variantes` cuántas variantes hay. Sin variantes todo es cero.
+- **Una lectura consistente:** las cifras de cada reporte se calculan con **una sola sentencia SQL** (una única vista de los datos; con `categoria_id` hay además una lectura previa de la categoría, solo para su nombre y el 404): las ventas, las devoluciones y los totales de una respuesta nunca mezclan dos momentos. Las sumas las hace la base; el número de consultas no depende de los datos ni de los días.
+
 ### Alertas de stock
 - `GET /api/alertas-stock?estado=abiertas|todas` (defecto `abiertas`):
 ```json

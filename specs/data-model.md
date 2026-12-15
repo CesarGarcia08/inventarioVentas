@@ -204,7 +204,7 @@ CHECK de tabla: `importe_neto >= costo_unitario * cantidad` (piso de costo, RN-1
 | monto_itbms | NUMERIC(12,2) | NN | CHECK `>= 0` |
 | monto_reembolso | NUMERIC(12,2) | NN | CHECK `= monto_base + monto_itbms` |
 
-Índice `ix_devoluciones_venta_id` en `venta_id` (filtro del listado y suma de lo ya reembolsado; issue #9). Claves foráneas `venta_id` y `usuario_id` `ON DELETE RESTRICT`. Los CHECK se llaman `motivo_no_vacio` (el mismo texto que el de `movimientos_inventario`, no depende del idioma de la base), `monto_base_no_negativo`, `monto_itbms_no_negativo` y `reembolso_exacto`. Los montos los calcula el servicio (RN-15) y no se verifican contra la venta en la base (cruzan tablas). La longitud máxima del `motivo` (150) la valida la API; la base solo exige que no esté vacío.
+Índice `ix_devoluciones_venta_id` en `venta_id` (filtro del listado y suma de lo ya reembolsado; issue #9) e índice `ix_devoluciones_fecha` en `fecha` (los reportes filtran las devoluciones por rango de fechas, como `ventas.fecha`; migración `0008`, issue #10). Claves foráneas `venta_id` y `usuario_id` `ON DELETE RESTRICT`. Los CHECK se llaman `motivo_no_vacio` (el mismo texto que el de `movimientos_inventario`, no depende del idioma de la base), `monto_base_no_negativo`, `monto_itbms_no_negativo` y `reembolso_exacto`. Los montos los calcula el servicio (RN-15) y no se verifican contra la venta en la base (cruzan tablas). La longitud máxima del `motivo` (150) la valida la API; la base solo exige que no esté vacío.
 
 ### detalle_devolucion (M4, M6)
 
