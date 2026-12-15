@@ -6,7 +6,7 @@ test('el administrador inicia sesión, ve todo su menú y los costos, y cierra s
   await iniciarSesion(page, 'administrador')
   await abrirMenu(page)
   const menu = page.getByRole('navigation', { name: 'Menú principal' })
-  for (const texto of ['Productos', 'Categorías', 'Proveedores', 'Compras', 'Ajustar inventario', 'Movimientos']) {
+  for (const texto of ['Productos', 'Categorías', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones', 'Proveedores', 'Compras', 'Ajustar inventario', 'Movimientos']) {
     await expect(menu.getByRole('link', { name: texto })).toBeVisible()
   }
   await expect(page.getByRole('columnheader', { name: 'Costo de compra' })).toBeVisible()
@@ -19,12 +19,12 @@ test('el administrador inicia sesión, ve todo su menú y los costos, y cierra s
   await expect(page).toHaveURL(/\/iniciar-sesion$/)
 })
 
-test('el vendedor solo ve el catálogo, sin costos ni secciones de administración', async ({ page }) => {
+test('el vendedor ve catálogo, ventas, devoluciones y promociones, sin costos ni secciones de administración', async ({ page }) => {
   await prepararApi(page)
   await iniciarSesion(page, 'vendedor')
   await abrirMenu(page)
   const menu = page.getByRole('navigation', { name: 'Menú principal' })
-  await expect(menu.getByRole('link')).toHaveText(['Productos'])
+  await expect(menu.getByRole('link')).toHaveText(['Productos', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones'])
   await expect(page.getByRole('columnheader', { name: 'Costo de compra' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Nuevo producto' })).toHaveCount(0)
   await expect(page.getByText('Gorra de lana')).toHaveCount(0) // producto inactivo
@@ -42,7 +42,7 @@ test('el vendedor solo ve el catálogo, sin costos ni secciones de administraci�
 test('el vendedor no entra a las secciones de administrador escribiendo la dirección', async ({ page }) => {
   const api = await prepararApi(page)
   await iniciarSesion(page, 'vendedor')
-  for (const ruta of ['/compras', '/proveedores', '/inventario/movimientos', '/inventario/ajustes', '/productos/nuevo', '/categorias']) {
+  for (const ruta of ['/compras', '/proveedores', '/inventario/movimientos', '/inventario/ajustes', '/productos/nuevo', '/categorias', '/promociones/nueva']) {
     await page.goto(ruta)
     await expect(page).toHaveURL(/\/productos$/)
     await expect(page.getByText('solo para administradores')).toBeVisible()
@@ -87,12 +87,12 @@ test('al cerrar sesión a mano el siguiente usuario entra a Productos', async ({
   await expect(page.getByText('solo para administradores')).toHaveCount(0)
 })
 
-test('el menú no tiene opciones que aún no existen', async ({ page }) => {
+test('el menú no tiene opciones que aún no existen y sí incluye Ventas', async ({ page }) => {
   await prepararApi(page)
   await iniciarSesion(page, 'administrador')
   await abrirMenu(page)
   await expect(page.getByText('Más adelante')).toHaveCount(0)
-  await expect(page.getByText('Ventas')).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Menú principal' }).getByRole('link', { name: 'Ventas', exact: true })).toHaveCount(1)
 })
 
 test('en celular el menú es un botón: se abre, se cierra con Escape y al navegar', async ({ page, isMobile }) => {

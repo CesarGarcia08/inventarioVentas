@@ -28,6 +28,9 @@ const RECURSOS = {
   categoria: ['La categoría', '/categorias', 'Ir a categorías'],
   proveedor: ['El proveedor', '/proveedores', 'Ir a proveedores'],
   compra: ['La compra', '/compras', 'Ir a compras'],
+  venta: ['La venta', '/ventas', 'Ir a ventas'],
+  devolucion: ['La devolución', '/devoluciones', 'Ir a devoluciones'],
+  promocion: ['La promoción', '/promociones', 'Ir a promociones'],
 }
 
 // Un 404 con `detalle.recurso` se explica con palabras de la tienda y lleva a la lista correspondiente.
@@ -38,3 +41,9 @@ export function describir404(error) {
   const numero = error.detalle.id ? ` n.º ${error.detalle.id}` : ''
   return { mensaje: `${nombre}${numero} no existe o ya no está disponible.`, ruta, enlace }
 }
+
+// Resultado incierto de un envío: no hubo respuesta (estado 0) o el servidor falló (>= 500). La operación pudo haberse guardado.
+export const esIncierto = (error) => error.estado === 0 || error.estado >= 500
+
+// Errores de negocio (el servidor entendió y rechazó la solicitud): no son un fallo para reintentar.
+export const esDeNegocio = (error) => [404, 409, 422].includes(error.estado)

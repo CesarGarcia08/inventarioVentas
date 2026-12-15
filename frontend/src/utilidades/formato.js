@@ -48,3 +48,12 @@ export function situacionStock(variante) {
 export function mayuscula(texto) {
   return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto
 }
+
+// Fecha de calendario ("2026-12-31", sin hora ni zona) como día/mes/año. No pasa por Date para que la zona horaria no la mueva un día.
+export function fechaDia(texto) {
+  const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto ?? '')
+  return partes ? `${partes[3]}/${partes[2]}/${partes[1]}` : '—'
+}
+
+// Descuento mostrado como resta; sin descuento (la API manda "0.00"), una raya. Solo compara el texto, no calcula.
+export const descuentoTexto = (monto) => (monto === '0.00' ? '—' : `−${dinero(monto)}`)

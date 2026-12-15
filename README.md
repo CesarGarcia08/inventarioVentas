@@ -100,7 +100,7 @@ Abre <http://localhost:5173>. Vite reenvía `/api` al backend en el puerto 8000,
 
 ### Estructura del frontend
 
-`frontend/src/` se organiza así: `api/` (cliente único de la API y una función por ruta), `sesion/` (sesión y token en `sessionStorage`), `componentes/` (menú, campos, avisos, estados y paginación), `paginas/` (una por pantalla), `utilidades/` y `pruebas/` (ayudas de Vitest). Las rutas son `/iniciar-sesion`, `/productos`, `/categorias`, `/proveedores`, `/compras`, `/inventario/ajustes` e `/inventario/movimientos`. El vendedor solo ve Productos; si escribe otra dirección vuelve a Productos. La tipografía Archivo (licencia OFL, aviso en `src/fuentes/LICENCIA-ARCHIVO.txt`) se sirve desde `src/fuentes/archivo.woff2`, sin internet. El diseño visual sigue la maqueta aprobada (menú de mezclilla, hilo mostaza, perchero animado del inicio de sesión en `componentes/Perchero.jsx`, prendas SVG en `componentes/Prenda.jsx`); el boceto funcional original está en `docs/bocetos/issue-14.html`. Las pantallas usan solo lo que devuelve la API: el listado de productos no trae variantes, así que tallas, colores y stock se ven en el detalle.
+`frontend/src/` se organiza así: `api/` (cliente único de la API y una función por ruta), `sesion/` (sesión y token en `sessionStorage`), `componentes/` (menú, campos, avisos, estados y paginación), `paginas/` (una por pantalla), `utilidades/` y `pruebas/` (ayudas de Vitest). Las rutas son `/iniciar-sesion`, `/productos`, `/categorias`, `/proveedores`, `/compras`, `/inventario/ajustes`, `/inventario/movimientos`, `/ventas` (con `/ventas/nueva`, `/ventas/:id` y `/ventas/:id/devolver`), `/devoluciones` y `/promociones` (con `/promociones/nueva` y `/promociones/:id/editar`, solo administrador). El vendedor ve Productos, Ventas, Devoluciones y las promociones vigentes; si escribe una dirección de administrador vuelve a Productos. Los totales de una venta, de un comprobante y de un reembolso siempre son los que devuelve el backend (`POST /api/ventas/calcular`, `POST /api/ventas`, `POST /api/devoluciones`): React no suma dinero. El carrito de la venta en curso se guarda en `sessionStorage` por usuario, así que no se pierde si la sesión vence. La tipografía Archivo (licencia OFL, aviso en `src/fuentes/LICENCIA-ARCHIVO.txt`) se sirve desde `src/fuentes/archivo.woff2`, sin internet. El diseño visual sigue la maqueta aprobada (menú de mezclilla, hilo mostaza, perchero animado del inicio de sesión en `componentes/Perchero.jsx`, prendas SVG en `componentes/Prenda.jsx`); el boceto funcional original está en `docs/bocetos/issue-14.html`. Las pantallas usan solo lo que devuelve la API: el listado de productos no trae variantes, así que tallas, colores y stock se ven en el detalle.
 
 ### Pruebas y análisis del frontend
 
@@ -122,6 +122,8 @@ npm run e2e:ver
 ```
 
 `e2e` corre las pruebas en tamaño de escritorio y de celular y guarda capturas en `test-results/`; `npx playwright show-report` abre el informe. `e2e:ver` abre una ventana para verlas paso a paso. No corren en la integración continua.
+
+El `webServer` de Playwright reutiliza lo que ya responda en el puerto de la API (`/docs`); como estas pruebas simulan `/api`, basta con cualquier servidor mínimo en ese puerto si no quieres levantar el backend. `e2e/capturas.spec.js` solo corre si defines `PERCHA_CAPTURAS` con una carpeta: guarda ahí capturas de las pantallas de ventas, devoluciones y promociones en escritorio y celular.
 
 ## Servidor MCP (solo lectura)
 
