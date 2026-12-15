@@ -29,3 +29,9 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+# SQLAlchemy en Python puro (paquete oficial de PyPI, sin archivos compilados): el Control de
+# aplicaciones de Windows bloquea los .pyd del paquete normal y el backend no arranca.
+# Para actualizarla hay que cambiar también esta URL.
+[tool.uv.sources]
+sqlalchemy = { url = "https://files.pythonhosted.org/packages/1d/b2/f7d6a749946b0e032f322f2fa8088084717b5a1aa75432bd9496f2f58518/sqlalchemy-2.1.10-py3-none-any.whl" }

@@ -43,7 +43,7 @@ uv run python -m alembic upgrade head
 uv run python -m uvicorn app.main:app --reload
 ```
 
-Se usa `python -m` porque el Control de aplicaciones de Windows puede bloquear los lanzadores `.exe` que genera `uv`.
+Se usa `python -m` porque el Control de aplicaciones de Windows puede bloquear los lanzadores `.exe` que genera `uv`. Por el mismo motivo `pyproject.toml` instala SQLAlchemy en Python puro, en todos los sistemas: puede ser algo más lenta que la compilada (no se midió) y `uv lock --upgrade` no la actualiza; hay que cambiar su URL a mano.
 
 `alembic upgrade head` crea o actualiza las tablas en la base de `DATABASE_URL`. Repítelo después de cada cambio de modelos.
 
@@ -106,6 +106,18 @@ npm run lint
 npm test
 npm run build
 ```
+
+### Pruebas en el navegador (Playwright)
+
+Requieren Google Chrome y el archivo `.env` (PostgreSQL en marcha). Playwright levanta el backend y Vite, o reutiliza los que ya estén corriendo.
+
+```powershell
+cd frontend
+npm run e2e
+npm run e2e:ver
+```
+
+`e2e` corre las pruebas en tamaño de escritorio y de celular y guarda capturas en `test-results/`; `npx playwright show-report` abre el informe. `e2e:ver` abre una ventana para verlas paso a paso. Usan la base de `DATABASE_URL`, así que por ahora solo leen datos. No corren en la integración continua.
 
 ## Integración continua
 
