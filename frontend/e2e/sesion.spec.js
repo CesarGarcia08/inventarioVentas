@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { abrirMenu, CREDENCIALES, iniciarSesion, prepararApi, sinDesborde, tablasSinCortes, irA, cerrarSesion } from './ayudas.js'
 
-test('el administrador inicia sesión, ve todo su menú y los costos, y cierra sesión', async ({ page }) => {
+test('el administrador inicia sesión, ve todo su menú y ningún costo en la lista, y cierra sesión', async ({ page }) => {
   await prepararApi(page)
   await iniciarSesion(page, 'administrador')
   await abrirMenu(page)
@@ -9,7 +9,8 @@ test('el administrador inicia sesión, ve todo su menú y los costos, y cierra s
   for (const texto of ['Productos', 'Categorías', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones', 'Proveedores', 'Compras', 'Ajustar inventario', 'Movimientos']) {
     await expect(menu.getByRole('link', { name: texto })).toBeVisible()
   }
-  await expect(page.getByRole('columnheader', { name: 'Costo de compra' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'Estado' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'Costo de compra' })).toHaveCount(0) // el costo se ve en el formulario y en las compras
   await expect(page.getByText(CREDENCIALES.administrador.nombre)).toBeVisible()
   await sinDesborde(page)
 
@@ -121,4 +122,16 @@ test('en celular el menú es un botón: se abre, se cierra con Escape y al naveg
   await menu.getByRole('link', { name: 'Compras' }).click()
   await expect(page.getByRole('heading', { name: 'Compras', level: 1 })).toBeVisible()
   await expect(boton).toHaveAttribute('aria-expanded', 'false') // al navegar se cierra
+})
+
+test('el administrador no ve el costo en el detalle del producto, pero sí en el formulario de edición', async ({ page }) => {
+  await prepararApi(page)
+  await iniciarSesion(page, 'administrador')
+  await page.getByRole('link', { name: 'Jean slim' }).click()
+  await expect(page.getByRole('heading', { name: 'Jean slim', level: 1 })).toBeVisible()
+  await expect(page.getByText('Precio de venta').first()).toBeVisible()
+  await expect(page.getByText('Costo de compra')).toHaveCount(0)
+  await expect(page.getByText('B/. 22.00')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Editar producto' }).click()
+  await expect(page.getByLabel('Costo de compra')).toHaveValue('22.00')
 })

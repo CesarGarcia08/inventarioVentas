@@ -67,6 +67,7 @@ export const promociones = {
 export const reportes = {
   ventasPorDia: (parametros) => api.get('/reportes/ventas-por-dia', { parametros }),
   masVendidos: (parametros) => api.get('/reportes/mas-vendidos', { parametros }),
+  ganancia: (parametros) => api.get('/reportes/ganancia', { parametros }),
   valorInventario: () => api.get('/reportes/valor-inventario'),
 }
 

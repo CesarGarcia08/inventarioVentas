@@ -236,6 +236,116 @@ def mas_vendidos(
     return MasVendidos(agrupar_por, desde, hasta, categoria, items)
 
 
+# ---------- Ganancia ----------
+
+
+@dataclass(frozen=True)
+class GananciaProducto:
+    producto_id: int
+    producto: str
+    unidades: int
+    ingresos: Decimal
+    costo: Decimal
+    ganancia: Decimal
+
+
+@dataclass(frozen=True)
+class TotalesGanancia:
+    ingresos: Decimal
+    costo: Decimal
+    ganancia: Decimal
+
+
+@dataclass(frozen=True)
+class Ganancia:
+    desde: date
+    hasta: date
+    totales: TotalesGanancia
+    productos: list[GananciaProducto]
+
+
+def ganancia(sesion: Session, desde: date, hasta: date, limite: int = LIMITE_DEFECTO) -> Ganancia:
+    """Ganancia del período, por producto y en total (RN-24).
+
+    `ingresos` = Σ `importe_neto` de las ventas del período (sin ITBMS, con descuentos) menos
+    Σ `monto_base` de las devoluciones del período. `costo` = Σ `costo_unitario` congelado en la
+    venta × cantidad vendida, menos el mismo costo congelado de la línea × cantidad devuelta.
+    Nunca se usa `producto.precio_costo`: cambiarlo no altera ganancias pasadas.
+
+    Cada devolución cuenta el día en que se hizo, así que las cifras de un producto pueden ser
+    negativas. Aparece todo producto con movimiento en el período (también con ganancia cero o
+    negativa). Orden: ganancia de mayor a menor y `producto_id` ascendente. `totales` suma TODOS
+    los productos, no solo los `limite` mostrados. No hay tope de días: la respuesta no crece con
+    el rango (igual que `mas_vendidos`).
+    """
+    filtro_ventas = condiciones_de_dias(Venta.fecha, desde, hasta)  # 422 si desde > hasta
+    filtro_devoluciones = condiciones_de_dias(Devolucion.fecha, desde, hasta)
+    if not 1 <= limite <= LIMITE_MAXIMO:
+        raise _error_validacion("limite", "Valor fuera del rango permitido.")
+
+    vendidas = (
+        select(
+            DetalleVenta.variante_id.label("variante_id"),
+            func.sum(DetalleVenta.cantidad).label("u"),
+            func.sum(DetalleVenta.importe_neto).label("ingresos"),
+            func.sum(DetalleVenta.costo_unitario * DetalleVenta.cantidad).label("costo"),
+        )
+        .join(Venta, Venta.id == DetalleVenta.venta_id)
+        .where(*filtro_ventas)
+        .group_by(DetalleVenta.variante_id)
+    )
+    devueltas = (
+        select(
+            DetalleVenta.variante_id.label("variante_id"),
+            -func.sum(DetalleDevolucion.cantidad).label("u"),
+            -func.sum(DetalleDevolucion.monto_base).label("ingresos"),
+            -func.sum(DetalleVenta.costo_unitario * DetalleDevolucion.cantidad).label("costo"),
+        )
+        .select_from(DetalleDevolucion)
+        .join(Devolucion, Devolucion.id == DetalleDevolucion.devolucion_id)
+        .join(DetalleVenta, DetalleVenta.id == DetalleDevolucion.detalle_venta_id)
+        .where(*filtro_devoluciones)
+        .group_by(DetalleVenta.variante_id)
+    )
+    movimientos = vendidas.union_all(devueltas).subquery("movimientos")
+    unidades = func.sum(movimientos.c.u)
+    ingresos = func.sum(movimientos.c.ingresos)
+    costo = func.sum(movimientos.c.costo)
+    utilidad = ingresos - costo
+
+    # Los totales son ventanas sobre los productos ya agrupados: se calculan antes del LIMIT.
+    consulta = (
+        select(
+            Producto.id,
+            Producto.nombre,
+            unidades,
+            ingresos,
+            costo,
+            utilidad,
+            func.sum(ingresos).over(),
+            func.sum(costo).over(),
+        )
+        .select_from(movimientos)
+        .join(Variante, Variante.id == movimientos.c.variante_id)
+        .join(Producto, Producto.id == Variante.producto_id)
+        .group_by(Producto.id, Producto.nombre)
+        .order_by(utilidad.desc(), Producto.id)
+        .limit(limite)
+    )
+    filas = sesion.execute(consulta).all()
+
+    productos = [
+        GananciaProducto(pid, nombre, int(u), Decimal(i), Decimal(c), Decimal(g))
+        for pid, nombre, u, i, c, g, _, _ in filas
+    ]
+    if filas:
+        total_ingresos, total_costo = Decimal(filas[0][6]), Decimal(filas[0][7])
+    else:
+        total_ingresos = total_costo = _CERO
+    totales = TotalesGanancia(total_ingresos, total_costo, total_ingresos - total_costo)
+    return Ganancia(desde, hasta, totales, productos)
+
+
 # ---------- Valor del inventario ----------
 
 

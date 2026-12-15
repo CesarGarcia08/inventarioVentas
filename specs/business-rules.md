@@ -66,7 +66,9 @@ compras, ajustes y devoluciones. **[Propuesta]** en lo no vendible.
 **RN-09 Visibilidad del costo.** El vendedor ve el precio de venta pero **no** el costo de compra (decisión de César,
 13/12/2026; cerrada). Ninguna respuesta de la API para el vendedor incluye `precio_costo`, `costo_unitario`,
 `descuento_limitado` ni valores de inventario a costo; esos campos no se envían (no basta ocultarlos en la
-interfaz). **Limitación conocida:** cuando un descuento se
+interfaz). **Dónde ve el administrador el costo** (issue #39): en el formulario de crear o editar un producto y en las
+compras (RN-10); no aparece en la lista ni en el detalle de productos de la interfaz (la API de productos no cambia).
+Para saber cuánto gana la tienda el administrador usa el reporte de ganancia (RN-24). **Limitación conocida:** cuando un descuento se
 limita al piso de costo (RN-19), `importe_neto` es igual a `costo × cantidad`, así que el vendedor podría deducir el
 costo por resta o división a partir de `descuento_monto` o de `importe_neto`. Omitir `descuento_limitado` reduce la
 fuga, pero no la elimina.
@@ -228,10 +230,12 @@ cruzados) dentro de la transacción; si dos ventas compiten por la última unida
   Σ `devoluciones.monto_reembolso` hechas ese día (se atribuyen al día de la devolución), `neto = ventas_total − devoluciones_total`.
 - *Más vendidos* (por producto o por talla, con filtro de categoría y período): unidades netas = unidades vendidas
   en el período menos unidades devueltas en el período.
+- *Ganancia* (issue #39; `GET /api/reportes/ganancia`): `ingresos` = Σ `importe_neto` de las ventas del período (sin ITBMS, con descuentos) − Σ `monto_base` de las devoluciones del período; `costo` = Σ costo unitario **congelado en la venta** (RN-13) × cantidad vendida − Σ el mismo costo congelado de la línea × cantidad devuelta; `ganancia = ingresos − costo`. Nunca se usa `precio_costo` del catálogo: cambiarlo no altera ganancias pasadas. Cada devolución cuenta el día en que se hizo, así que un período puede dar cifras negativas. Se informa en total y por producto (todos los productos con movimiento, orden por ganancia descendente y luego `producto_id`; el total suma todos aunque se muestren solo los primeros `limite`). No incluye otros gastos de la tienda ni prendas dañadas o perdidas (ajustes, RN-21).
 - *Valor del inventario:* `Σ stock × precio_costo` actual del catálogo (todas las variantes, activas o no) y su
   equivalente a precio de venta.
 - Cada reporte responde en menos de 3 segundos con los datos de demostración.
 - Los totales descuentan las devoluciones (aprobado en el issue #10).
+- Detalles decididos en el issue #39: la ganancia no tiene tope de días (no devuelve una fila por día); `limite` de 1 a 100 con valor por defecto 10.
 - Detalles decididos en el issue #10 (rutas en `api.md`, sección 10): `ventas-por-dia` admite hasta 366 días; `mas-vendidos` omite los grupos con unidades netas de 0 o menos, acepta `limite` de 1 a 100 y agrupa las tallas sin distinguir mayúsculas; las cifras de cada reporte se calculan con una sola sentencia SQL, así que sus números salen de una vista consistente.
 
 ## M8. Consultas con IA

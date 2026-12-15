@@ -238,3 +238,136 @@ describe('Reportes: valor del inventario y errores por bloque', () => {
     expect(await screen.findByText('Todavía no hay variantes')).toBeInTheDocument()
   })
 })
+
+describe('Reportes: ganancia', () => {
+  const abrirGanancia = async (ruta = `/reportes${RANGO}`, opciones) => {
+    const app = renderizarApp(ruta, opciones)
+    await screen.findByLabelText('Cifras de la ganancia')
+    return app
+  }
+
+  it('va después de «Ventas por día», con el texto que explica qué es y qué no incluye', async () => {
+    await abrirGanancia()
+    const titulos = within(screen.getByRole('heading', { level: 1, name: 'Reportes' }).closest('section')).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(titulos).toEqual(['Ventas por día', 'Ganancia', 'Más vendidos', 'Valor del inventario'])
+    expect(screen.getByText(/Lo que se vendió, sin ITBMS, menos lo que costaron esas prendas\. Ya descuenta las devoluciones\./)).toBeInTheDocument()
+    expect(screen.getByText('No incluye otros gastos de la tienda ni prendas dañadas o perdidas.')).toBeInTheDocument()
+  })
+
+  it('muestra las cifras que manda la API, sin sumarlas ni restarlas en pantalla', async () => {
+    const api = crearApiFalsa()
+    const real = consultaApi(api, '/reportes/ganancia', { desde: '2026-12-08', hasta: '2026-12-15', limite: '10' })
+    // Cifras que NO cuadran entre sí: si la pantalla calculara, mostraría otra cosa.
+    api.forzar('GET', /^\/reportes\/ganancia$/, { estado: 200, cuerpo: { ...real, totales: { ingresos: '1111.11', costo: '222.22', ganancia: '7.77' } } })
+    renderizarApp(`/reportes${RANGO}`, { api })
+    const cifras = within(await screen.findByLabelText('Cifras de la ganancia'))
+    expect(cifras.getByText('Ingresos sin ITBMS').nextSibling).toHaveTextContent('B/. 1111.11')
+    expect(cifras.getByText('Costo de lo vendido').nextSibling).toHaveTextContent('B/. 222.22')
+    expect(cifras.getByText('Ganancia').nextSibling).toHaveTextContent('B/. 7.77')
+  })
+
+  it('pide los 10 primeros del mismo período, lo dice y muestra los valores exactos en la lista y en la tabla', async () => {
+    const api = crearApiFalsa()
+    const real = consultaApi(api, '/reportes/ganancia', { desde: '2026-12-08', hasta: '2026-12-15', limite: '10' })
+    expect(real.productos.length).toBeGreaterThan(1)
+    await abrirGanancia(`/reportes${RANGO}`, { api })
+    expect(pedidas(api, '/reportes/ganancia')[0].consulta).toEqual({ desde: '2026-12-08', hasta: '2026-12-15', limite: '10' })
+    expect(screen.getByText(/Se muestran hasta 10, de mayor a menor ganancia\./)).toBeInTheDocument()
+    const lista = screen.getByRole('list', { name: 'Ganancia por producto' })
+    const filas = within(lista).getAllByRole('listitem')
+    expect(filas).toHaveLength(real.productos.length)
+    real.productos.forEach((p, n) => {
+      expect(filas[n]).toHaveTextContent(p.producto)
+      expect(filas[n]).toHaveTextContent(`B/. ${p.ganancia}`)
+    })
+    const tabla = screen.getByRole('region', { name: 'Ganancia por producto, en tabla' })
+    real.productos.forEach((p, n) => {
+      const fila = within(tabla).getAllByRole('row')[n + 1]
+      expect(fila).toHaveTextContent(p.producto)
+      expect(fila).toHaveTextContent(`B/. ${p.ingresos}`)
+      expect(fila).toHaveTextContent(`B/. ${p.costo}`)
+      expect(fila).toHaveTextContent(`B/. ${p.ganancia}`)
+      expect(fila).toHaveTextContent(String(p.unidades))
+    })
+  })
+
+  it('una ganancia negativa se ve con rayas y con la palabra «Pérdida», no solo con color', async () => {
+    // El 9/12 solo hay una devolución: ingresos, costo y ganancia salen negativos.
+    const api = crearApiFalsa()
+    const real = consultaApi(api, '/reportes/ganancia', { desde: '2026-12-09', hasta: '2026-12-09', limite: '10' })
+    expect(real.totales.ganancia.startsWith('-')).toBe(true)
+    await abrirGanancia('/reportes?desde=2026-12-09&hasta=2026-12-09', { api })
+    const cifras = within(screen.getByLabelText('Cifras de la ganancia'))
+    expect(cifras.getByText(`B/. ${real.totales.ganancia}`)).toBeInTheDocument()
+    expect(cifras.getByText('Pérdida: se devolvió más de lo que se ganó')).toBeInTheDocument()
+    const lista = screen.getByRole('list', { name: 'Ganancia por producto' })
+    expect(within(lista).getByText('Pérdida')).toBeInTheDocument()
+    expect(lista.querySelector('.barras-h-barra.negativa')).not.toBeNull()
+    expect(within(lista).getByText(`B/. ${real.productos[0].ganancia}`)).toBeInTheDocument()
+  })
+
+  it('una ganancia en cero no dibuja barra ni dice pérdida', async () => {
+    const api = crearApiFalsa()
+    api.forzar('GET', /^\/reportes\/ganancia$/, {
+      estado: 200,
+      cuerpo: { desde: '2026-12-08', hasta: '2026-12-15', totales: { ingresos: '9.00', costo: '9.00', ganancia: '0.00' }, productos: [{ producto_id: 3, producto: 'Camiseta básica', unidades: 1, ingresos: '9.00', costo: '9.00', ganancia: '0.00' }] },
+    })
+    renderizarApp(`/reportes${RANGO}`, { api })
+    const lista = await screen.findByRole('list', { name: 'Ganancia por producto' })
+    expect(lista.querySelector('.barras-h-barra')).toBeNull()
+    expect(within(lista).getByText('B/. 0.00')).toBeInTheDocument()
+    expect(screen.queryByText('Pérdida')).not.toBeInTheDocument()
+  })
+
+  it('un período sin movimiento muestra ceros y un estado vacío', async () => {
+    await abrirGanancia('/reportes?desde=2026-01-01&hasta=2026-01-03')
+    const cifras = within(screen.getByLabelText('Cifras de la ganancia'))
+    expect(cifras.getAllByText('B/. 0.00')).toHaveLength(3)
+    expect(screen.queryByRole('list', { name: 'Ganancia por producto' })).not.toBeInTheDocument()
+    expect(screen.getByText('Sin ganancia que mostrar en este período')).toBeInTheDocument()
+  })
+
+  it('un rango de más de un año funciona: la ganancia no tiene el tope de 366 días', async () => {
+    const api = crearApiFalsa()
+    await abrirGanancia('/reportes?desde=2025-01-01&hasta=2026-12-15', { api })
+    expect(pedidas(api, '/reportes/ganancia')[0].consulta).toMatchObject({ desde: '2025-01-01', hasta: '2026-12-15' })
+    expect(screen.getByLabelText('Cifras de la ganancia')).toBeInTheDocument()
+  })
+
+  it('carga y falla por separado: si falla la ganancia, lo demás se ve y se reintenta solo ese bloque', async () => {
+    const api = crearApiFalsa()
+    api.forzar('GET', /^\/reportes\/ganancia$/, api.error(500, 'ERROR_INTERNO', 'Falló.'))
+    const { usuario } = await abrir(`/reportes${RANGO}`, { api })
+    const alerta = await screen.findByRole('alert')
+    expect(alerta).toHaveTextContent('No se pudo cargar la información')
+    expect(await screen.findByRole('list', { name: 'Unidades netas por producto' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Totales del período')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Cifras de la ganancia')).not.toBeInTheDocument()
+    const ventasAntes = pedidas(api, '/reportes/ventas-por-dia').length
+    api.limpiarForzados()
+    await usuario.click(within(alerta).getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByLabelText('Cifras de la ganancia')).toBeInTheDocument()
+    expect(pedidas(api, '/reportes/ventas-por-dia')).toHaveLength(ventasAntes)
+  })
+
+  it('mientras carga muestra su propio estado de carga', async () => {
+    const api = crearApiFalsa()
+    api.demorar('GET', /^\/reportes\/ganancia$/, [150])
+    renderizarApp(`/reportes${RANGO}`, { api })
+    expect((await screen.findAllByText('Cargando la ganancia…')).length).toBeGreaterThan(0)
+    expect(await screen.findByLabelText('Cifras de la ganancia')).toBeInTheDocument()
+  })
+
+  it('con las fechas invertidas el 422 de la ganancia llega al campo Hasta', async () => {
+    renderizarApp('/reportes?desde=2026-12-15&hasta=2026-12-01')
+    expect(await screen.findAllByText('Error: No puede ser anterior a desde.')).not.toHaveLength(0)
+    expect(screen.getByLabelText('Hasta')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('(doble de prueba) la API falsa imita el 403 y el 401 del backend, que se prueban en test_reportes.py', () => {
+    const api = crearApiFalsa()
+    const consulta = { desde: '2026-12-01', hasta: '2026-12-02' }
+    expect(api.responder({ metodo: 'GET', ruta: '/reportes/ganancia', consulta, token: 'token-vendedor' }).estado).toBe(403)
+    expect(api.responder({ metodo: 'GET', ruta: '/reportes/ganancia', consulta, token: null }).estado).toBe(401)
+  })
+})

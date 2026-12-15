@@ -109,6 +109,13 @@ Los criterios de aceptación de los issues sin número de regla (base, interfaz,
 | CA-M7-08 | Datos conocidos (jeans tallas 32 y 30) | `mas-vendidos` con `agrupar_por=talla` y categoría Jeans | Unidades netas por talla, ordenadas de mayor a menor | RN-24 | #10 |
 | CA-M7-09 | Inventario conocido | `valor-inventario` | `valor_costo = Σ stock × precio_costo` y `valor_venta = Σ stock × precio_venta` | RN-24 | #10 |
 | CA-M7-10 | Los datos de demostración | Se mide cada reporte | Responde en menos de 3 segundos | RN-24 | #10 |
+| CA-M7-12 | Una venta con costo congelado 9.00 | Se cambia el `precio_costo` del producto y se pide `GET /api/reportes/ganancia` del mismo período | El costo y la ganancia no cambian: usan el `costo_unitario` guardado en la venta | RN-13, RN-24 | #39 |
+| CA-M7-13 | Una venta con promoción y ITBMS | Se pide `ganancia` | `ingresos` suma `importe_neto` (con el descuento y sin ITBMS); `ganancia = ingresos − costo` | RN-24 | #39 |
+| CA-M7-14 | Una venta de 4 prendas y una devolución parcial de 1 | Se pide `ganancia` del período | Se restan el ingreso (`monto_base`) y el costo congelado solo de lo devuelto | RN-15, RN-24 | #39 |
+| CA-M7-15 | Una devolución en un período distinto al de su venta | Se pide `ganancia` solo del período de la devolución | Unidades, ingresos, costo y ganancia salen negativos, atribuidos al día de la devolución (límites del día de Panamá incluidos) | RN-24 | #39 |
+| CA-M7-16 | Más productos con movimiento que el `limite`, y un empate de ganancia | Se pide `ganancia` con `limite=1` | `productos` trae solo el de mayor ganancia (empate: menor `producto_id`) y `totales` suma todos los productos, también los de ganancia cero o negativa | RN-24 | #39 |
+| CA-M7-17 | Un período sin ventas ni devoluciones, un `limite` fuera de 1 a 100 o fechas inválidas | Se pide `ganancia` | Sin movimiento: `productos` vacío y totales `"0.00"`; el resto da 422 en su campo | RN-24 | #39 |
+| CA-M7-18 | Un vendedor, y una solicitud sin sesión | Llaman `GET /api/reportes/ganancia` | 403 y 401; el vendedor nunca recibe cifras de ganancia | RN-02, RN-09 | #39 |
 
 ## M8 Consultas con IA
 
@@ -135,6 +142,8 @@ Los criterios de aceptación de los issues sin número de regla (base, interfaz,
 | CA-UI-06 | Reportes, alertas y chat | Se comparan con la API | Los datos mostrados coinciden con las respuestas de la API | RN-24 | #16 |
 | CA-UI-07 | Un vendedor | Entra a la URL de reportes, alertas o asistente | No accede (redirige o muestra 403) | RN-02 | #16 |
 | CA-UI-08 | Un vendedor | Ve cualquier pantalla | No aparece ningún costo de compra | RN-09 | #14, #15 |
+| CA-UI-09 | Un administrador en Reportes | Elige un período | Después de «Ventas por día» hay un bloque «Ganancia» del mismo período, que carga y falla por separado, con Ingresos sin ITBMS, Costo de lo vendido y Ganancia exactamente como los manda la API (la pantalla no calcula), la ganancia de los 10 primeros productos con su tabla alternativa, y una ganancia negativa se distingue sin depender del color | RN-24 | #39 |
+| CA-UI-10 | Un administrador | Abre la lista y el detalle de productos | No aparece el costo; sí aparece en el formulario de crear o editar producto (con la aclaración de que es por unidad) y en las compras | RN-09 | #39 |
 
 ## Entregables y validación final (issues #17, #18)
 

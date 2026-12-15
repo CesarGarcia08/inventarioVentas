@@ -116,7 +116,6 @@ export default function ProductoDetalle() {
   if (producto.cargando) return <Cargando texto="Cargando el producto…" filas={4} />
   if (producto.error) return <ErrorCarga error={producto.error} alReintentar={producto.recargar} />
   const p = producto.datos
-  const verCosto = 'precio_costo' in p
 
   async function cambiarEstado() {
     const respuesta = await enviar(() => productos.cambiar(p.id, { activo: !p.activo }))
@@ -153,12 +152,6 @@ export default function ProductoDetalle() {
               <dt>Precio de venta</dt>
               <dd>{dinero(p.precio_venta)}</dd>
             </div>
-            {verCosto && (
-              <div>
-                <dt>Costo de compra</dt>
-                <dd>{dinero(p.precio_costo)}</dd>
-              </div>
-            )}
             <div>
               <dt>En tienda</dt>
               <dd>{UNIDADES(enTienda)}</dd>

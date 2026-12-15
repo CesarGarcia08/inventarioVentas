@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { categorias, reportes } from '../api/servicios.js'
 import { AvisoError } from '../componentes/Aviso.jsx'
 import { Cargando, ErrorCarga, EstadoVacio } from '../componentes/Estados.jsx'
-import { BarrasHorizontales, GraficoNeto } from '../componentes/Graficos.jsx'
+import { BarrasGanancia, BarrasHorizontales, GraficoNeto } from '../componentes/Graficos.jsx'
 import Tabla from '../componentes/Tabla.jsx'
 import { camposDeError } from '../utilidades/errores.js'
 import { hoyPanama, primerDiaDelMes, rangosRapidos } from '../utilidades/fechas.js'
@@ -110,6 +110,82 @@ function VentasPorDia({ periodo, bloque }) {
                 </tbody>
               </Tabla>
             </details>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
+function Ganancia({ periodo, bloque }) {
+  const { datos, error } = bloque
+  const negativa = datos?.totales.ganancia.startsWith('-')
+  return (
+    <section className="bloque" aria-labelledby="r-ganancia">
+      <h2 id="r-ganancia">Ganancia</h2>
+      <p className="ayuda">
+        Del {fechaDia(periodo.desde)} al {fechaDia(periodo.hasta)}. Lo que se vendió, sin ITBMS, menos lo que costaron esas prendas. Ya descuenta las devoluciones.
+      </p>
+      <p className="ayuda">No incluye otros gastos de la tienda ni prendas dañadas o perdidas.</p>
+      {bloque.cargando && <Cargando texto="Cargando la ganancia…" filas={3} columnas={4} />}
+      {error && error.estado === 422 && <AvisoError error={error} titulo="Revisa las fechas" camposMostrados={['desde', 'hasta']} />}
+      {error && error.estado !== 422 && <ErrorCarga error={error} alReintentar={bloque.recargar} />}
+      {datos && (
+        <>
+          <dl className="cifras" aria-label="Cifras de la ganancia">
+            <div>
+              <dt>Ingresos sin ITBMS</dt>
+              <dd>{dinero(datos.totales.ingresos)}</dd>
+            </div>
+            <div>
+              <dt>Costo de lo vendido</dt>
+              <dd>{dinero(datos.totales.costo)}</dd>
+            </div>
+            <div className={negativa ? 'cifra-negativa' : undefined}>
+              <dt>Ganancia</dt>
+              <dd>
+                {dinero(datos.totales.ganancia)}
+                {negativa && <small>Pérdida: se devolvió más de lo que se ganó</small>}
+              </dd>
+            </div>
+          </dl>
+          {datos.productos.length === 0 ? (
+            <EstadoVacio titulo="Sin ganancia que mostrar en este período" texto="No hubo ventas ni devoluciones. Prueba con otras fechas o con uno de los accesos rápidos." />
+          ) : (
+            <>
+              <h3>Ganancia por producto</h3>
+              <p className="ayuda">Se muestran hasta 10, de mayor a menor ganancia. Las cifras de arriba suman todos los productos.</p>
+              <BarrasGanancia
+                etiqueta="Ganancia por producto"
+                filas={datos.productos}
+              />
+              <details className="tabla-alterna">
+                <summary>Ver datos en tabla</summary>
+                <Tabla etiqueta="Ganancia por producto, en tabla" compacta>
+                  <caption>Ganancia por producto</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Producto</th>
+                      <th scope="col" className="num">Unidades</th>
+                      <th scope="col" className="num">Ingresos sin ITBMS</th>
+                      <th scope="col" className="num">Costo</th>
+                      <th scope="col" className="num">Ganancia</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {datos.productos.map((p) => (
+                      <tr key={p.producto_id}>
+                        <th scope="row" className="libre">{p.producto}</th>
+                        <td className="num">{p.unidades}</td>
+                        <td className="num">{dinero(p.ingresos)}</td>
+                        <td className="num">{dinero(p.costo)}</td>
+                        <td className="num">{dinero(p.ganancia)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Tabla>
+              </details>
+            </>
           )}
         </>
       )}
@@ -250,8 +326,9 @@ export default function Reportes() {
     () => reportes.masVendidos({ ...periodo, agrupar_por: agrupar, categoria_id: categoria }),
     `${periodo.desde}|${periodo.hasta}|${agrupar}|${categoria}`,
   )
+  const gananciaBloque = useCargar(() => reportes.ganancia({ ...periodo, limite: 10 }), `ganancia|${periodo.desde}|${periodo.hasta}`)
   const erroresFechas = {}
-  for (const bloque of [ventas, mas]) {
+  for (const bloque of [ventas, gananciaBloque, mas]) {
     const campos = camposDeError(bloque.error)
     for (const campo of ['desde', 'hasta']) if (campos[campo] && !erroresFechas[campo]) erroresFechas[campo] = campos[campo]
   }
@@ -272,7 +349,7 @@ export default function Reportes() {
       <div className="cabecera">
         <h1 id="t-rep">Reportes</h1>
       </div>
-      <p className="ayuda">Ventas, productos más vendidos y valor del inventario. Las fechas son de Panamá.</p>
+      <p className="ayuda">Ventas, ganancia, productos más vendidos y valor del inventario. Las fechas son de Panamá.</p>
       <FormularioFechas key={`${periodo.desde}|${periodo.hasta}`} inicial={periodo} errores={erroresFechas} alFiltrar={(v) => setParametros(enlaceBusqueda(parametros, v))} />
       <nav className="pestanas" aria-label="Accesos rápidos de fechas">
         {rapidos.map((r) => (
@@ -286,6 +363,7 @@ export default function Reportes() {
         ))}
       </nav>
       <VentasPorDia periodo={periodo} bloque={ventas} />
+      <Ganancia periodo={periodo} bloque={gananciaBloque} />
       <MasVendidos
         bloque={mas}
         agrupar={agrupar}

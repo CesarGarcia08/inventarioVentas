@@ -94,9 +94,6 @@ export default function Productos() {
   }
   const quitarFiltros = () => setParametros({})
 
-  // La columna de costo aparece solo si la API la envía (al vendedor no le llega).
-  const mostrarCosto = lista.datos?.items.some((p) => 'precio_costo' in p) ?? false
-
   return (
     <section className="pantalla" aria-labelledby="t-productos">
       {ubicacion.state?.aviso && <Aviso tipo="info">{ubicacion.state.aviso}</Aviso>}
@@ -174,7 +171,6 @@ export default function Productos() {
                   <th scope="col">Producto</th>
                   <th scope="col">Categoría</th>
                   <th scope="col" className="num">Precio de venta</th>
-                  {mostrarCosto && <th scope="col" className="num">Costo de compra</th>}
                   {esAdministrador && <th scope="col">Estado</th>}
                 </tr>
               </thead>
@@ -196,7 +192,6 @@ export default function Productos() {
                       </th>
                       <td className={`col-categoria ${apagado}`}>{p.categoria.nombre}</td>
                       <td className={`num ${apagado}`}>{dinero(p.precio_venta)}</td>
-                      {mostrarCosto && <td className={`num ${apagado}`}>{'precio_costo' in p ? dinero(p.precio_costo) : '—'}</td>}
                       {esAdministrador && (
                         <td className={p.activo ? 'col-estado-activo' : ''}>{p.activo ? 'Activo' : <span className="etiqueta-estado">Inactivo</span>}</td>
                       )}

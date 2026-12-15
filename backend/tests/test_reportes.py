@@ -239,7 +239,7 @@ def test_mas_vendidos_respeta_los_mismos_limites_de_dia(api, admin, limites):
 # ---------- Validación ----------
 
 
-@pytest.mark.parametrize("reporte", ["ventas-por-dia", "mas-vendidos"])
+@pytest.mark.parametrize("reporte", ["ventas-por-dia", "mas-vendidos", "ganancia"])
 def test_desde_y_hasta_son_obligatorios_y_deben_ser_fechas(api, admin, reporte):
     assert campos(pedir(api, admin, reporte)) == ["desde", "hasta"]
     assert campos(pedir(api, admin, reporte, desde="2026-12-01")) == ["hasta"]
@@ -251,7 +251,7 @@ def test_desde_y_hasta_son_obligatorios_y_deben_ser_fechas(api, admin, reporte):
         assert codigo(respuesta) == "VALIDACION_FALLIDA"
 
 
-@pytest.mark.parametrize("reporte", ["ventas-por-dia", "mas-vendidos"])
+@pytest.mark.parametrize("reporte", ["ventas-por-dia", "mas-vendidos", "ganancia"])
 def test_desde_posterior_a_hasta_da_422_en_hasta(api, admin, reporte):
     respuesta = pedir(api, admin, reporte, desde="2026-12-15", hasta="2026-12-14")
 
@@ -278,11 +278,10 @@ def test_fechas_extremas(api, admin):
     assert demasiado.status_code == 422
 
 
+@pytest.mark.parametrize("reporte", ["mas-vendidos", "ganancia"])
 @pytest.mark.parametrize("limite", ["0", "-1", "101", "x", "1.5", ""])
-def test_limite_fuera_de_rango_da_422(api, admin, limite):
-    respuesta = pedir(
-        api, admin, "mas-vendidos", desde="2026-12-01", hasta="2026-12-31", limite=limite
-    )
+def test_limite_fuera_de_rango_da_422(api, admin, reporte, limite):
+    respuesta = pedir(api, admin, reporte, desde="2026-12-01", hasta="2026-12-31", limite=limite)
     assert respuesta.status_code == 422
     assert campos(respuesta) == ["limite"]
 
@@ -329,6 +328,7 @@ def test_el_limite_por_defecto_y_el_maximo_valen_10_y_100():
 RUTAS = [
     ("ventas-por-dia", {"desde": "2026-12-01", "hasta": "2026-12-31"}),
     ("mas-vendidos", {"desde": "2026-12-01", "hasta": "2026-12-31"}),
+    ("ganancia", {"desde": "2026-12-01", "hasta": "2026-12-31"}),
     ("valor-inventario", {}),
 ]
 
@@ -545,6 +545,223 @@ def test_el_limite_recorta_la_lista_y_el_defecto_es_10(
     assert [i["unidades"] for i in dos["items"]] == [12, 11]
     todos = ok(api, admin, "mas-vendidos", desde="2026-12-14", hasta="2026-12-14", limite=100)
     assert len(todos["items"]) == 12
+
+
+# ---------- Ganancia (issue #39) ----------
+
+SIN_GANANCIA = {
+    "unidades": 0,
+    "ingresos": CERO,
+    "costo": CERO,
+    "ganancia": CERO,
+}
+
+
+def producto_de(cuerpo, producto_id):
+    return next(p for p in cuerpo["productos"] if p["producto_id"] == producto_id)
+
+
+def test_ganancia_resta_el_costo_congelado_y_las_devoluciones_como_en_api_md(api, admin, ejemplo):
+    # Venta del 14/12: 2 camisetas con 10 % (neto 36.00, costo 18.00) y 1 jean (45.50, costo 22.00).
+    # Devolución del 15/12 de 1 camiseta: base 18.00, costo congelado 9.00.
+    cuerpo = ok(api, admin, "ganancia", desde="2026-12-14", hasta="2026-12-15")
+
+    assert cuerpo == {
+        "desde": "2026-12-14",
+        "hasta": "2026-12-15",
+        "totales": {"ingresos": "63.50", "costo": "31.00", "ganancia": "32.50"},
+        "productos": [
+            {
+                "producto_id": 2,
+                "producto": "Jean slim",
+                "unidades": 1,
+                "ingresos": "45.50",
+                "costo": "22.00",
+                "ganancia": "23.50",
+            },
+            {
+                "producto_id": 1,
+                "producto": "Camiseta",
+                "unidades": 1,
+                "ingresos": "18.00",
+                "costo": "9.00",
+                "ganancia": "9.00",
+            },
+        ],
+    }
+
+
+def test_ganancia_no_cambia_al_cambiar_el_precio_de_costo_del_producto(api, admin, ejemplo):
+    antes = ok(api, admin, "ganancia", desde="2026-12-14", hasta="2026-12-15")
+
+    cambio = api.patch(
+        "/api/productos/1", json={"precio_costo": "15.00", "precio_venta": "30.00"}, headers=admin
+    )
+    assert cambio.status_code == 200, cambio.text
+    cambio = api.patch("/api/productos/2", json={"precio_costo": "1.00"}, headers=admin)
+    assert cambio.status_code == 200, cambio.text
+
+    assert ok(api, admin, "ganancia", desde="2026-12-14", hasta="2026-12-15") == antes
+
+
+def test_ganancia_descuenta_la_promocion_pero_no_el_itbms(api, admin, ejemplo):
+    # La camiseta se vende a 20.00 y el 10 % la deja en 18.00 por unidad: sin ITBMS.
+    cuerpo = ok(api, admin, "ganancia", desde="2026-12-14", hasta="2026-12-14")
+
+    camiseta = producto_de(cuerpo, 1)
+    assert camiseta["ingresos"] == "36.00"
+    assert camiseta["costo"] == "18.00"
+    assert camiseta["ganancia"] == "18.00"
+    assert cuerpo["totales"] == {"ingresos": "81.50", "costo": "40.00", "ganancia": "41.50"}
+
+
+def test_ganancia_una_devolucion_en_otro_periodo_da_cifras_negativas(api, admin, ejemplo):
+    # El período solo tiene la devolución del 15/12: la venta queda fuera.
+    cuerpo = ok(api, admin, "ganancia", desde="2026-12-15", hasta="2026-12-16")
+
+    assert cuerpo["productos"] == [
+        {
+            "producto_id": 1,
+            "producto": "Camiseta",
+            "unidades": -1,
+            "ingresos": "-18.00",
+            "costo": "-9.00",
+            "ganancia": "-9.00",
+        }
+    ]
+    assert cuerpo["totales"] == {"ingresos": "-18.00", "costo": "-9.00", "ganancia": "-9.00"}
+
+
+def test_ganancia_una_devolucion_parcial_solo_resta_lo_devuelto(api, admin, motor, tienda):
+    venta = vender(api, admin, [art(1, 4)]).json()  # 4 camisetas a 20.00, costo 9.00
+    devolucion = devolver(api, admin, venta["id"], [linea(venta["articulos"][0]["id"], 1)]).json()
+    fechar_venta(motor, venta["id"], "2026-12-14 10:00:00-05")
+    fechar_devolucion(motor, devolucion["id"], "2026-12-14 12:00:00-05")
+
+    cuerpo = ok(api, admin, "ganancia", desde="2026-12-14", hasta="2026-12-14")
+
+    assert cuerpo["productos"] == [
+        {
+            "producto_id": 1,
+            "producto": "Camiseta",
+            "unidades": 3,
+            "ingresos": "60.00",
+            "costo": "27.00",
+            "ganancia": "33.00",
+        }
+    ]
+    assert cuerpo["totales"] == {"ingresos": "60.00", "costo": "27.00", "ganancia": "33.00"}
+
+
+def test_ganancia_suma_una_sola_vez_dos_variantes_del_mismo_producto(
+    api, admin, tienda, crear_variante
+):
+    otra = crear_variante(1, sku="CAM-XL", talla="XL", stock_inicial=10)["id"]
+    venta = vender(api, admin, [art(1, 2), art(otra, 3)]).json()  # 5 a 20.00, costo 9.00
+    for articulo in venta["articulos"]:  # dos devoluciones: una unidad de cada talla
+        assert devolver(api, admin, venta["id"], [linea(articulo["id"], 1)]).status_code == 201
+
+    cuerpo = ok(api, admin, "ganancia", desde="2020-01-01", hasta="2099-12-31")
+
+    esperado = {"ingresos": "60.00", "costo": "27.00", "ganancia": "33.00"}  # 3 unidades netas
+    assert cuerpo["totales"] == esperado
+    assert cuerpo["productos"] == [
+        {"producto_id": 1, "producto": "Camiseta", "unidades": 3, **esperado}
+    ]
+
+
+def test_ganancia_incluye_productos_con_ganancia_cero(api, admin, tienda, crear_promocion):
+    # Una promoción del 100 % se limita al piso de costo (RN-19): ingresos = costo, ganancia 0.
+    camisetas_10(crear_promocion, tienda, pct="100.00")
+    assert vender(api, admin, [art(1)]).status_code == 201
+    assert vender(api, admin, [art(2)]).status_code == 201
+
+    cuerpo = ok(api, admin, "ganancia", desde="2020-01-01", hasta="2099-12-31")
+
+    assert [(p["producto_id"], p["ganancia"]) for p in cuerpo["productos"]] == [
+        (2, "23.50"),
+        (1, "0.00"),
+    ]
+    assert producto_de(cuerpo, 1)["ingresos"] == "9.00"
+
+
+def test_ganancia_un_empate_se_ordena_por_producto_id(
+    api, admin, tienda, crear_producto, crear_variante
+):
+    # "Abrigo" (id 3) se ordena antes que "Camiseta" (id 1) por nombre, pero no por id.
+    abrigo = crear_producto("Abrigo", costo="9.00", venta="20.00")
+    crear_variante(abrigo["id"], sku="ABR-M", talla="M", color="gris", stock_inicial=5)
+    assert vender(api, admin, [art(3), art(1)]).status_code == 201
+
+    cuerpo = ok(api, admin, "ganancia", desde="2020-01-01", hasta="2099-12-31")
+
+    assert [(p["producto_id"], p["ganancia"]) for p in cuerpo["productos"]] == [
+        (1, "11.00"),
+        (3, "11.00"),
+    ]
+
+
+def test_ganancia_los_totales_son_de_todos_los_productos_no_solo_de_los_mostrados(
+    api, admin, ejemplo
+):
+    uno = ok(api, admin, "ganancia", desde="2026-12-14", hasta="2026-12-15", limite=1)
+
+    assert [p["producto_id"] for p in uno["productos"]] == [2]  # solo el de más ganancia
+    assert uno["totales"] == {"ingresos": "63.50", "costo": "31.00", "ganancia": "32.50"}
+
+
+def test_ganancia_sin_movimiento_responde_en_ceros(api, admin, motor):
+    cuerpo = ok(api, admin, "ganancia", desde="2026-12-14", hasta="2026-12-14")
+
+    assert cuerpo == {
+        "desde": "2026-12-14",
+        "hasta": "2026-12-14",
+        "totales": {"ingresos": CERO, "costo": CERO, "ganancia": CERO},
+        "productos": [],
+    }
+
+
+def test_ganancia_acepta_cualquier_rango_porque_no_hay_una_fila_por_dia(api, admin):
+    cuerpo = ok(api, admin, "ganancia", desde="0001-01-01", hasta="9999-12-31")
+
+    assert cuerpo["productos"] == []
+    assert cuerpo["totales"]["ganancia"] == CERO
+
+
+@pytest.mark.parametrize(
+    ("dia", "unidades", "ingresos", "costo", "ganancia"),
+    [
+        ("2026-12-12", 0, "0.00", "0.00", "0.00"),
+        ("2026-12-13", 1, "20.00", "9.00", "11.00"),
+        ("2026-12-14", 0, "0.00", "0.00", "0.00"),  # 2 vendidas y 2 devueltas
+        ("2026-12-15", 0, "0.00", "0.00", "0.00"),  # 1 vendida y 1 devuelta
+        ("2026-12-16", 0, "0.00", "0.00", "0.00"),
+    ],
+)
+def test_ganancia_respeta_los_limites_del_dia_de_panama(
+    api, admin, limites, dia, unidades, ingresos, costo, ganancia
+):
+    cuerpo = ok(api, admin, "ganancia", desde=dia, hasta=dia)
+
+    assert cuerpo["totales"] == {"ingresos": ingresos, "costo": costo, "ganancia": ganancia}
+    esperado = (
+        [{"producto_id": 1, "producto": "Camiseta", **SIN_GANANCIA, "unidades": unidades}]
+        if dia in ("2026-12-14", "2026-12-15", "2026-12-13")
+        else []
+    )
+    if dia == "2026-12-13":
+        esperado[0].update(ingresos=ingresos, costo=costo, ganancia=ganancia)
+    assert cuerpo["productos"] == esperado
+
+
+def test_ganancia_lee_la_base_en_una_sola_sentencia(api, admin, motor, ejemplo):
+    sola = sentencias(
+        motor, lambda: pedir(api, admin, "ganancia", desde="2026-12-14", hasta="2026-12-15")
+    )
+
+    assert len(sola) == 2  # la otra consulta es la del usuario
+    assert "detalle_venta" in sola[1] and "detalle_devolucion" in sola[1]
+    assert "precio_costo" not in sola[1]  # nunca el costo actual del catálogo
 
 
 # ---------- CA-M7-09: valor del inventario ----------

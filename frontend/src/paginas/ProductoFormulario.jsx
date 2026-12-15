@@ -88,7 +88,7 @@ function Formulario({ producto, cats }) {
           {(p) => <textarea {...p} maxLength={2000} value={valores.descripcion} onChange={(e) => poner('descripcion')(e.target.value)} />}
         </Campo>
         <div className="rejilla-2">
-          <CampoDinero id="p-costo" etiqueta="Costo de compra" requerido valor={valores.precio_costo} alCambiar={poner('precio_costo')} error={campos.precio_costo} />
+          <CampoDinero id="p-costo" etiqueta="Costo de compra" ayuda="Costo por unidad. Si pagaste B/. 264.00 por 12, escribe 22.00." requerido valor={valores.precio_costo} alCambiar={poner('precio_costo')} error={campos.precio_costo} />
           <CampoDinero id="p-venta" etiqueta="Precio de venta" requerido valor={valores.precio_venta} alCambiar={poner('precio_venta')} error={campos.precio_venta} />
         </div>
         <p className="ayuda">Cambiar los precios afecta solo las ventas futuras.</p>

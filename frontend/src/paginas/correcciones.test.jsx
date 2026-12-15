@@ -243,7 +243,7 @@ describe('tablas como tarjetas', () => {
     renderizarApp('/productos')
     const fila = await screen.findByRole('row', { name: /Jean slim/ })
     const celdas = within(fila).getAllByRole('cell')
-    await waitFor(() => expect(celdas.map((c) => c.getAttribute('data-etiqueta'))).toEqual(['Categoría', 'Precio de venta', 'Costo de compra', 'Estado']))
+    await waitFor(() => expect(celdas.map((c) => c.getAttribute('data-etiqueta'))).toEqual(['Categoría', 'Precio de venta', 'Estado']))
     expect(within(fila).getByRole('rowheader')).toHaveAttribute('data-etiqueta', 'Producto')
     expect(screen.getByRole('table')).toBeInTheDocument()
   })
