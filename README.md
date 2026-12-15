@@ -8,7 +8,7 @@ Sistema web de inventario y ventas para una tienda de ropa pequeña (Percha). Pr
 
 ## Estado
 
-Backend con FastAPI, PostgreSQL (SQLAlchemy y Alembic), usuarios con contraseñas Argon2, sesión con JWT, roles `administrador` y `vendedor` (`POST /api/auth/login`, `GET /api/auth/yo`), catálogo de categorías, productos y variantes (`/api/categorias`, `/api/productos`, `/api/variantes`), inventario con ajustes por daño, extravío o conteo físico y la lista de movimientos (`POST /api/inventario/ajustes`, `GET /api/inventario/movimientos`, y `stock_inicial` al crear una variante), proveedores y compras que aumentan el stock de forma atómica (`/api/proveedores`, `/api/compras`) y `GET /api/salud`. El frontend React muestra el estado de la API y de PostgreSQL. Los demás módulos de negocio (ventas, devoluciones, etc.) llegan en los siguientes issues.
+Backend con FastAPI, PostgreSQL (SQLAlchemy y Alembic), usuarios con contraseñas Argon2, sesión con JWT, roles `administrador` y `vendedor` (`POST /api/auth/login`, `GET /api/auth/yo`), catálogo de categorías, productos y variantes (`/api/categorias`, `/api/productos`, `/api/variantes`), inventario con ajustes por daño, extravío o conteo físico y la lista de movimientos (`POST /api/inventario/ajustes`, `GET /api/inventario/movimientos`, y `stock_inicial` al crear una variante), proveedores y compras que aumentan el stock de forma atómica (`/api/proveedores`, `/api/compras`), ventas con ITBMS que descuentan el stock de forma atómica y sin vender por encima del stock (`POST /api/ventas/calcular`, `/api/ventas`; todavía sin promociones) y `GET /api/salud`. El frontend React muestra el estado de la API y de PostgreSQL. Los demás módulos de negocio (promociones, devoluciones, etc.) llegan en los siguientes issues.
 
 ## Requisitos
 
@@ -32,7 +32,7 @@ Edita `.env` y pon tu usuario y clave de PostgreSQL en `DATABASE_URL`. Crea ante
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-`JWT_EXPIRA_MINUTOS` (opcional) cambia la duración de la sesión, 60 minutos por defecto.
+`JWT_EXPIRA_MINUTOS` (opcional) cambia la duración de la sesión, 60 minutos por defecto. `ITBMS_PCT` (opcional) cambia la tasa de ITBMS de las ventas, 7.00 por defecto; cada venta guarda la tasa que usó.
 
 ## Backend
 

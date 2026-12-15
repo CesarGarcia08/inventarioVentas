@@ -87,25 +87,45 @@ def _motivo_limpio(motivo: str) -> str:
     return motivo
 
 
+def _cargar_variantes(sesion: Session, ids: Sequence[int], bloquear: bool) -> dict[int, Variante]:
+    ids = sorted(set(ids))
+    consulta = (
+        select(Variante)
+        .where(Variante.id.in_([i for i in ids if id_posible(i)]))
+        .order_by(Variante.id)
+        .execution_options(populate_existing=True)
+    )
+    variantes = sesion.scalars(consulta.with_for_update() if bloquear else consulta).all()
+    por_id = {variante.id: variante for variante in variantes}
+    for variante_id in ids:
+        if variante_id not in por_id:
+            raise no_encontrado("variante", variante_id)
+    return por_id
+
+
 def bloquear_variantes(sesion: Session, ids: Sequence[int]) -> dict[int, Variante]:
     """Bloquea las variantes (`FOR UPDATE`, en orden de id: así dos operaciones no se cruzan).
 
     `populate_existing` obliga a releer el stock aunque la sesión ya tuviera la variante en
     memoria; sin eso se calcularía con un valor viejo. Una variante que no existe da 404.
     """
-    ids = sorted(set(ids))
-    variantes = sesion.scalars(
-        select(Variante)
-        .where(Variante.id.in_([i for i in ids if id_posible(i)]))
-        .order_by(Variante.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    ).all()
-    por_id = {variante.id: variante for variante in variantes}
-    for variante_id in ids:
-        if variante_id not in por_id:
-            raise no_encontrado("variante", variante_id)
-    return por_id
+    return _cargar_variantes(sesion, ids, bloquear=True)
+
+
+def leer_variantes(sesion: Session, ids: Sequence[int]) -> dict[int, Variante]:
+    """Como `bloquear_variantes` pero sin bloquear: para consultas que no cambian nada
+    (`POST /api/ventas/calcular`). El stock leído es solo una vista previa."""
+    return _cargar_variantes(sesion, ids, bloquear=False)
+
+
+def faltante(variante: Variante, solicitado: int) -> dict:
+    """Un elemento del `detalle` de `STOCK_INSUFICIENTE` (api.md, sección 1)."""
+    return {
+        "variante_id": variante.id,
+        "sku": variante.sku,
+        "solicitado": solicitado,
+        "disponible": variante.stock,
+    }
 
 
 def aplicar_movimientos(
@@ -132,14 +152,7 @@ def aplicar_movimientos(
         variante = variantes[cambio.variante_id]
         nuevo = variante.stock + cambio.cantidad
         if nuevo < 0:
-            faltantes.append(
-                {
-                    "variante_id": variante.id,
-                    "sku": variante.sku,
-                    "solicitado": -cambio.cantidad,
-                    "disponible": variante.stock,
-                }
-            )
+            faltantes.append(faltante(variante, -cambio.cantidad))
         elif nuevo > ID_MAXIMO:
             raise _error_validacion("cantidad", "El stock resultante supera el máximo permitido.")
     if faltantes:

@@ -78,7 +78,7 @@ def motor(url_base_real, _migrada):
         conexion.execute(
             text(
                 "TRUNCATE usuarios, categorias, productos, variantes, movimientos_inventario, "
-                "proveedores, compras, detalle_compra "
+                "proveedores, compras, detalle_compra, ventas, detalle_venta "
                 "RESTART IDENTITY CASCADE"
             )
         )
