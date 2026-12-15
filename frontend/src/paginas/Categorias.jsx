@@ -5,6 +5,7 @@ import { Aviso, AvisoError } from '../componentes/Aviso.jsx'
 import Campo from '../componentes/Campo.jsx'
 import { Cargando, ErrorCarga, EstadoVacio } from '../componentes/Estados.jsx'
 import Tabla from '../componentes/Tabla.jsx'
+import Encabezado from '../componentes/Encabezado.jsx'
 import { camposDeError } from '../utilidades/errores.js'
 import { useCargar, useEnfocarError, useEnvio, useTitulo } from '../utilidades/hooks.js'
 
@@ -99,10 +100,7 @@ export default function Categorias() {
 
   return (
     <section className="pantalla" aria-labelledby="t-cat">
-      <p className="migas">
-        <Link to="/productos">Productos</Link> / Categorías
-      </p>
-      <h1 id="t-cat">Categorías</h1>
+      <Encabezado id="t-cat" titulo="Categorías" migas={<><Link to="/productos">Productos</Link> / Categorías</>} />
       {ok && <Aviso tipo="ok">{ok}</Aviso>}
       <AvisoError error={error} titulo="No se agregó la categoría" camposMostrados={['nombre']} />
       <form className="tarjeta" onSubmit={agregar} noValidate ref={formulario} style={{ maxWidth: '42rem' }}>

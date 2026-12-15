@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
 import LimiteErrores from './componentes/LimiteErrores.jsx'
 import Layout from './componentes/Layout.jsx'
 import RutaProtegida from './componentes/RutaProtegida.jsx'
@@ -13,6 +13,7 @@ import DevolucionDetalle from './paginas/DevolucionDetalle.jsx'
 import DevolucionNueva from './paginas/DevolucionNueva.jsx'
 import Devoluciones from './paginas/Devoluciones.jsx'
 import IniciarSesion from './paginas/IniciarSesion.jsx'
+import Inicio from './paginas/Inicio.jsx'
 import Movimientos from './paginas/Movimientos.jsx'
 import NoEncontrada from './paginas/NoEncontrada.jsx'
 import ProductoDetalle from './paginas/ProductoDetalle.jsx'
@@ -37,7 +38,7 @@ export default function App() {
         <Route path="/iniciar-sesion" element={<IniciarSesion />} />
         <Route element={<RutaProtegida />}>
           <Route element={<Layout />}>
-            <Route index element={<Navigate to="/productos" replace />} />
+            <Route index element={<Inicio />} />
             <Route path="/productos" element={<Productos />} />
             <Route path="/productos/:id" element={<ProductoDetalle />} />
             <Route path="/ventas" element={<Ventas />} />

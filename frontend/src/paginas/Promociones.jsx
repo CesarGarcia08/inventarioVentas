@@ -30,7 +30,9 @@ function Vigentes() {
   const lista = useCargar(() => promociones.vigentes(), 'vigentes')
   return (
     <section className="pantalla" aria-labelledby="t-prom">
-      <h1 id="t-prom">Promociones vigentes</h1>
+      <div className="cabecera">
+        <h1 id="t-prom">Promociones vigentes</h1>
+      </div>
       <p className="ayuda">Se aplican solas al confirmar la venta. Si a una prenda le corresponden varias, se usa la de mayor descuento.</p>
       {lista.cargando && <Cargando texto="Cargando promociones…" columnas={4} />}
       {lista.error && <ErrorCarga error={lista.error} alReintentar={lista.recargar} />}

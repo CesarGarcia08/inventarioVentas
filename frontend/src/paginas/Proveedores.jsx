@@ -47,7 +47,6 @@ export default function Proveedores() {
 
   return (
     <section className="pantalla" aria-labelledby="t-prov">
-      {ubicacion.state?.aviso && <Aviso tipo="ok" titulo={ubicacion.state.aviso} />}
       <div className="cabecera">
         <h1 id="t-prov">Proveedores</h1>
         <div className="acciones">
@@ -56,6 +55,7 @@ export default function Proveedores() {
           </Link>
         </div>
       </div>
+      {ubicacion.state?.aviso && <Aviso tipo="ok" titulo={ubicacion.state.aviso} />}
       <FormularioFiltros key={claveDeFiltros(parametros)} inicial={activo} alFiltrar={(estado) => setParametros(estado ? { activo: estado } : {})} />
       {lista.cargando && <Cargando texto="Cargando proveedores…" columnas={4} />}
       {lista.error && <ErrorCarga error={lista.error} alReintentar={lista.recargar} />}

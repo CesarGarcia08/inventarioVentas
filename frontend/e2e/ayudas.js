@@ -13,7 +13,8 @@ export async function prepararApi(page, opciones) {
   return api
 }
 
-export async function iniciarSesion(page, rol, destino = '/') {
+// Entra directo a Productos, que es donde empiezan casi todas las pruebas; la entrada normal a Inicio se prueba en pantalla-inicio.spec.js.
+export async function iniciarSesion(page, rol, destino = '/productos') {
   const { correo, clave } = CREDENCIALES[rol]
   await page.goto(destino)
   await page.getByLabel('Correo electrónico').fill(correo)
@@ -22,10 +23,21 @@ export async function iniciarSesion(page, rol, destino = '/') {
   await expect(page.getByRole('heading', { name: 'Productos', level: 1 })).toBeVisible()
 }
 
-// En celular el contenido nunca debe ser más ancho que la pantalla.
+// El contenido nunca debe ser más ancho que la pantalla. `.principal` recorta lo que se sale sin ensanchar el documento,
+// así que además se mide cada elemento, salvo lo que está dentro de una zona que se desplaza o recorta a propósito.
 export async function sinDesborde(page) {
-  const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-  expect(desborde).toBeLessThanOrEqual(0)
+  const salidos = await page.evaluate(() => {
+    const contenida = (e) => {
+      for (let p = e.parentElement; p && !p.matches('.principal, body'); p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return true
+      return false
+    }
+    const anchos = [...document.querySelectorAll('.contenido *:not(svg *)')]
+      .filter((e) => e.getBoundingClientRect().width > 1 && e.getBoundingClientRect().right > window.innerWidth + 1 && !contenida(e))
+      .map((e) => `${e.tagName}.${e.className}`)
+    const documento = document.documentElement.scrollWidth - window.innerWidth
+    return documento > 0 ? [`documento: ${documento} px`, ...anchos] : anchos
+  })
+  expect(salidos).toEqual([])
 }
 
 // Ninguna tabla debe quedar cortada: sin desplazamiento horizontal dentro de su contenedor.
@@ -40,7 +52,7 @@ export async function tablasSinCortes(page) {
 
 // En celular el menú está cerrado detrás del botón "Menú"; en computadora siempre está a la vista.
 export async function abrirMenu(page) {
-  const boton = page.getByRole('button', { name: 'Menú' })
+  const boton = page.getByRole('button', { name: 'Menú', exact: true })
   if ((await boton.isVisible()) && (await boton.getAttribute('aria-expanded')) !== 'true') await boton.click()
 }
 

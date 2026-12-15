@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import Marca from './Marca.jsx'
+import PerchaVacia from './PerchaVacia.jsx'
 import { describir404 } from '../utilidades/errores.js'
 import { Aviso } from './Aviso.jsx'
 
@@ -11,6 +11,7 @@ export function Cargando({ texto = 'Cargando…', filas = 5, columnas = 3 }) {
         <span className="ayuda">Esto debería tardar unos segundos.</span>
       </p>
       <div className="tabla-wrap" aria-busy="true">
+        <span className="cosiendo" />
         <table>
           <caption className="solo-lector">{texto}</caption>
           <tbody>
@@ -33,7 +34,7 @@ export function Cargando({ texto = 'Cargando…', filas = 5, columnas = 3 }) {
 export function EstadoVacio({ titulo, texto, children }) {
   return (
     <div className="estado-panel">
-      <Marca className="marca-vacia" />
+      <PerchaVacia />
       <h2>{titulo}</h2>
       {texto && <p>{texto}</p>}
       {children && <div className="botones">{children}</div>}

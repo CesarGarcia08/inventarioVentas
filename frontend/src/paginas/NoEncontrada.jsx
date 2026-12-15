@@ -6,7 +6,9 @@ export default function NoEncontrada() {
   useTitulo('Página no encontrada')
   return (
     <section className="pantalla" aria-labelledby="t-no">
-      <h1 id="t-no">Página no encontrada</h1>
+      <div className="cabecera">
+        <h1 id="t-no">Página no encontrada</h1>
+      </div>
       <EstadoVacio titulo="Esta dirección no existe" texto="Revisa la dirección o vuelve al catálogo.">
         <Link className="btn" to="/productos">
           Ir a productos

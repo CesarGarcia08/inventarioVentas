@@ -281,12 +281,16 @@ describe('menú de celular y prendas de la lista', () => {
     expect(await screen.findByRole('button', { name: 'Menú' })).toHaveAttribute('aria-controls', 'menu-panel')
   })
 
-  it('todas las prendas de la lista usan el mismo azul mezclilla, sin importar la categoría', async () => {
+  it('cada prenda de la lista sale en el primer color de su producto, y en azul mezclilla si no tiene variantes', async () => {
     renderizarApp('/productos')
     await screen.findByRole('link', { name: 'Jean slim' })
-    const cuerpos = [...document.querySelectorAll('.ficha svg > path:not([fill="none"])')].map((p) => p.getAttribute('fill'))
-    expect(cuerpos.length).toBe(8)
-    expect(new Set(cuerpos)).toEqual(new Set([AZUL_MEZCLILLA]))
+    const filas = screen.getAllByRole('row').slice(1)
+    expect(filas.length).toBe(8)
+    await waitFor(() => expect(document.querySelector('.colores')).not.toBeNull())
+    for (const fila of filas) {
+      const color = fila.querySelector('.colores li')?.textContent
+      expect(fila.querySelector('.ficha svg > path:not([fill="none"])').getAttribute('fill')).toBe(color ? colorDe(color).hex : AZUL_MEZCLILLA)
+    }
   })
 
   it('el tono manda sobre el color de la variante', () => {

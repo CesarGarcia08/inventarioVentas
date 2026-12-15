@@ -144,6 +144,11 @@ Los criterios de aceptación de los issues sin número de regla (base, interfaz,
 | CA-UI-08 | Un vendedor | Ve cualquier pantalla | No aparece ningún costo de compra | RN-09 | #14, #15 |
 | CA-UI-09 | Un administrador en Reportes | Elige un período | Después de «Ventas por día» hay un bloque «Ganancia» del mismo período, que carga y falla por separado, con Ingresos sin ITBMS, Costo de lo vendido y Ganancia exactamente como los manda la API (la pantalla no calcula), la ganancia de los 10 primeros productos con su tabla alternativa, y una ganancia negativa se distingue sin depender del color | RN-24 | #39 |
 | CA-UI-10 | Un administrador | Abre la lista y el detalle de productos | No aparece el costo; sí aparece en el formulario de crear o editar producto (con la aclaración de que es por unidad) y en las compras | RN-09 | #39 |
+| CA-UI-11 | Un administrador | Inicia sesión | Entra a Inicio (`/`): ventas de hoy, ganancia del mes, alertas abiertas con el stock de ahora, lo más vendido del mes y ventas recientes, con las cifras exactamente como las manda la API; cada bloque carga y falla por separado | RN-12, RN-24 | #40 |
+| CA-UI-12 | Un vendedor | Inicia sesión | Entra a Inicio con vender, registrar devolución, promociones vigentes, búsqueda de prendas y ventas recientes; no se pide a la API ningún reporte, alerta ni costo | RN-02, RN-09 | #40 |
+| CA-UI-13 | Un usuario en computadora | Toca el logo de Percha | El menú lateral se reduce a solo iconos y, al tocarlo otra vez, se expande; reducido, cada icono muestra su nombre al señalarlo o al llegar con el teclado, y la elección se recuerda en ese navegador | - | #40 |
+| CA-UI-14 | Un producto con variantes | Se ve la lista de productos | La prenda sale en un color real del producto y se listan todos sus colores; si los colores no cargan, la lista funciona igual | - | #40 |
+| CA-UI-15 | Cualquier pantalla | Se abre en computadora (1366 px) o celular (375 px) | Nada se sale del ancho de la pantalla | - | #40 |
 
 ## Entregables y validación final (issues #17, #18)
 

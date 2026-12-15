@@ -3,6 +3,7 @@ import { devoluciones } from '../api/servicios.js'
 import { Aviso } from '../componentes/Aviso.jsx'
 import { Cargando, ErrorCarga } from '../componentes/Estados.jsx'
 import Tabla from '../componentes/Tabla.jsx'
+import Encabezado from '../componentes/Encabezado.jsx'
 import { dinero, fechaHora } from '../utilidades/formato.js'
 import { useCargar, useTitulo } from '../utilidades/hooks.js'
 
@@ -18,15 +19,12 @@ export default function DevolucionDetalle() {
 
   return (
     <section className="pantalla" aria-labelledby="t-dd">
-      <p className="migas">
-        <Link to="/devoluciones">Devoluciones</Link> / Devolución #{d.id}
-      </p>
+      <Encabezado id="t-dd" titulo={<>Devolución #{d.id}</>} migas={<><Link to="/devoluciones">Devoluciones</Link> / Devolución #{d.id}</>} />
       {ubicacion.state?.registrada && (
         <Aviso tipo="ok" titulo="Devolución registrada" enfocar>
           Las prendas volvieron al stock. Este es el reembolso que calculó el sistema.
         </Aviso>
       )}
-      <h1 id="t-dd">Devolución #{d.id}</h1>
       <div className="tarjeta">
         <dl className="lista-datos">
           <dt>Venta</dt>

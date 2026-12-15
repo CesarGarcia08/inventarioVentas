@@ -39,6 +39,9 @@ export const TIPOS_MOVIMIENTO = {
   ajuste_conteo: 'Ajuste por conteo',
 }
 
+// Porcentaje sin ceros de más: "25.00" -> "25", "12.50" -> "12.5". Solo recorta el texto.
+export const porcentaje = (texto) => String(texto).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')
+
 export function situacionStock(variante) {
   if (variante.stock === 0) return { clase: 'agotado', texto: 'Agotado' }
   if (variante.stock <= variante.stock_minimo) return { clase: 'bajo', texto: 'Stock bajo' }

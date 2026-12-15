@@ -3,6 +3,7 @@ import { alertas } from '../api/servicios.js'
 import { Aviso } from '../componentes/Aviso.jsx'
 import { Cargando, ErrorCarga, EstadoVacio } from '../componentes/Estados.jsx'
 import Paginacion, { PaginaFueraDeRango } from '../componentes/Paginacion.jsx'
+import Prenda from '../componentes/Prenda.jsx'
 import Tabla from '../componentes/Tabla.jsx'
 import { fechaHora } from '../utilidades/formato.js'
 import { leerPagina, useCargar, useTitulo } from '../utilidades/hooks.js'
@@ -42,19 +43,21 @@ export default function Alertas() {
       <div className="cabecera">
         <h1 id="t-alertas">Alertas de stock</h1>
       </div>
-      <p className="ayuda">
-        Se emite una alerta cuando una variante llega a su stock mínimo. Se cierra sola cuando el stock vuelve a subir por encima del mínimo.
-      </p>
-      <nav className="pestanas" aria-label="Ver alertas">
-        <Link to={{ search: '' }} aria-current={!todas ? 'true' : undefined}>
-          Abiertas
-        </Link>
-        <Link to={{ search: '?estado=todas' }} aria-current={todas ? 'true' : undefined}>
-          Todas
-        </Link>
-      </nav>
+      <div className="tabla-cab">
+        <nav className="pestanas" aria-label="Ver alertas">
+          <Link to={{ search: '' }} aria-current={!todas ? 'true' : undefined}>
+            Abiertas
+          </Link>
+          <Link to={{ search: '?estado=todas' }} aria-current={todas ? 'true' : undefined}>
+            Todas
+          </Link>
+        </nav>
+        <p className="ayuda explica">
+          Se emite una alerta cuando una variante llega a su stock mínimo. Se cierra sola cuando el stock vuelve a subir por encima del mínimo.
+        </p>
+      </div>
       <Aviso tipo="info">
-        <strong>Sobre el envío.</strong> «Enviada a n8n» significa que n8n aceptó el aviso; no garantiza que el correo haya llegado (eso se revisa en n8n). Las alertas con envío fallido no se reenvían desde aquí.
+        <strong className="en-linea">Sobre el envío.</strong> «Enviada a n8n» significa que n8n aceptó el aviso; no garantiza que el correo haya llegado (eso se revisa en n8n). Las alertas con envío fallido no se reenvían desde aquí.
       </Aviso>
       {lista.cargando && <Cargando texto="Cargando alertas…" columnas={7} />}
       {lista.error && <ErrorCarga error={lista.error} alReintentar={lista.recargar} />}
@@ -99,13 +102,20 @@ export default function Alertas() {
             <tbody>
               {lista.datos.items.map((a) => (
                 <tr key={a.id}>
-                  <th scope="row" className="libre">{a.producto}</th>
+                  <th scope="row" className="libre celda-producto">
+                    <div className="alerta-prod">
+                      <span className="ficha">
+                        <Prenda nombre={a.producto} color={a.color} />
+                      </span>
+                      <span>{a.producto}</span>
+                    </div>
+                  </th>
                   <td className="sku">{a.sku}</td>
                   <td>{a.talla}</td>
                   <td>{a.color}</td>
                   <td className="num">{a.stock_al_emitir}</td>
                   <td className="num">{a.stock_minimo}</td>
-                  <td>{fechaHora(a.emitida_en)}</td>
+                  <td className="emitida">{fechaHora(a.emitida_en)}</td>
                   <td>
                     {a.repuesta_en ? (
                       <>

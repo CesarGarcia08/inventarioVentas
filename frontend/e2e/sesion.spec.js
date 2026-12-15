@@ -6,7 +6,7 @@ test('el administrador inicia sesión, ve todo su menú y ningún costo en la li
   await iniciarSesion(page, 'administrador')
   await abrirMenu(page)
   const menu = page.getByRole('navigation', { name: 'Menú principal' })
-  for (const texto of ['Productos', 'Categorías', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones', 'Proveedores', 'Compras', 'Ajustar inventario', 'Movimientos']) {
+  for (const texto of ['Inicio', 'Productos', 'Categorías', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones', 'Proveedores', 'Compras', 'Ajustar inventario', 'Movimientos']) {
     await expect(menu.getByRole('link', { name: texto })).toBeVisible()
   }
   await expect(page.getByRole('columnheader', { name: 'Estado' })).toBeVisible()
@@ -25,7 +25,7 @@ test('el vendedor ve catálogo, ventas, devoluciones y promociones, sin costos n
   await iniciarSesion(page, 'vendedor')
   await abrirMenu(page)
   const menu = page.getByRole('navigation', { name: 'Menú principal' })
-  await expect(menu.getByRole('link')).toHaveText(['Productos', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones'])
+  await expect(menu.getByRole('link')).toHaveText(['Inicio', 'Productos', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones'])
   await expect(page.getByRole('columnheader', { name: 'Costo de compra' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Nuevo producto' })).toHaveCount(0)
   await expect(page.getByText('Gorra de lana')).toHaveCount(0) // producto inactivo
@@ -75,7 +75,7 @@ test('al recargar la sesión se conserva, y un token vencido vuelve al inicio co
   await expect(page.getByText('Tu sesión venció')).toBeVisible()
 })
 
-test('al cerrar sesión a mano el siguiente usuario entra a Productos', async ({ page }) => {
+test('al cerrar sesión a mano el siguiente usuario entra a Inicio', async ({ page }) => {
   await prepararApi(page)
   await iniciarSesion(page, 'administrador')
   await irA(page, 'Compras')
@@ -84,7 +84,8 @@ test('al cerrar sesión a mano el siguiente usuario entra a Productos', async ({
   await page.getByLabel('Correo electrónico').fill(CREDENCIALES.vendedor.correo)
   await page.getByLabel('Contraseña').fill(CREDENCIALES.vendedor.clave)
   await page.getByRole('button', { name: 'Iniciar sesión' }).click()
-  await expect(page).toHaveURL(/\/productos$/)
+  await expect(page.getByRole('heading', { name: 'Hola, Luis', level: 1 })).toBeVisible()
+  expect(new URL(page.url()).pathname).toBe('/')
   await expect(page.getByText('solo para administradores')).toHaveCount(0)
 })
 
@@ -100,7 +101,7 @@ test('en celular el menú es un botón: se abre, se cierra con Escape y al naveg
   test.skip(!isMobile, 'el botón de menú solo existe en pantallas angostas')
   await prepararApi(page)
   await iniciarSesion(page, 'administrador')
-  const boton = page.getByRole('button', { name: 'Menú' })
+  const boton = page.getByRole('button', { name: 'Menú', exact: true })
   const menu = page.getByRole('navigation', { name: 'Menú principal' })
   await expect(boton).toHaveAttribute('aria-expanded', 'false')
   await expect(boton).toHaveAttribute('aria-controls', 'menu-panel')

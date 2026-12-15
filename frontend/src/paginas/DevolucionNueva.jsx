@@ -5,6 +5,7 @@ import { Aviso, AvisoError } from '../componentes/Aviso.jsx'
 import Campo from '../componentes/Campo.jsx'
 import { Cargando, ErrorCarga } from '../componentes/Estados.jsx'
 import Tabla from '../componentes/Tabla.jsx'
+import Encabezado from '../componentes/Encabezado.jsx'
 import { useSesion } from '../sesion/SesionContext.jsx'
 import { devolucionPendiente, marcarDevolucionPendiente } from '../utilidades/borradores.js'
 import { aEntero, camposDeError, comoErrorApi, esIncierto } from '../utilidades/errores.js'
@@ -261,10 +262,7 @@ export default function DevolucionNueva() {
 
   return (
     <section className="pantalla" aria-labelledby="t-dn">
-      <p className="migas">
-        <Link to="/ventas">Ventas</Link> / <Link to={`/ventas/${v.id}`}>Venta #{v.id}</Link> / Devolución
-      </p>
-      <h1 id="t-dn">Devolución de la venta #{v.id}</h1>
+      <Encabezado id="t-dn" titulo={<>Devolución de la venta #{v.id}</>} migas={<><Link to="/ventas">Ventas</Link> / <Link to={`/ventas/${v.id}`}>Venta #{v.id}</Link> / Devolución</>} />
       {hayPendientes ? (
         <Formulario key={v.articulos.map((a) => a.cantidad_devuelta).join('-')} venta={v} alActualizar={venta.recargar} motivo={motivo} setMotivo={setMotivo} />
       ) : (

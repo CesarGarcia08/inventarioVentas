@@ -63,7 +63,9 @@ function Formulario({ vars, inicial, incompleta, total }) {
   const campos = { ...camposDeError(error, { SIN_DIFERENCIA: 'stock_contado' }), ...locales }
   return (
     <section className="pantalla" aria-labelledby="t-aj">
-      <h1 id="t-aj">Ajustar inventario</h1>
+      <div className="cabecera">
+        <h1 id="t-aj">Ajustar inventario</h1>
+      </div>
       <p className="ayuda">
         Usa esta pantalla cuando una prenda se dañó o se perdió, o cuando el conteo físico no coincide. Cada ajuste queda en los movimientos con tu nombre y el motivo.
       </p>

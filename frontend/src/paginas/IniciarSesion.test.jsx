@@ -14,12 +14,12 @@ describe('inicio de sesión', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('el administrador entra a Productos y ve su nombre y rol', async () => {
+  it('el administrador entra a Inicio y ve su nombre y rol', async () => {
     const { usuario } = renderizarApp('/iniciar-sesion', { rol: null })
     await usuario.type(await screen.findByLabelText('Correo electrónico'), 'admin@percha.test')
     await usuario.type(screen.getByLabelText('Contraseña'), 'clave-falsa-1')
     await usuario.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
-    expect(await screen.findByRole('heading', { name: 'Productos', level: 1 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Hola, Ana', level: 1 })).toBeInTheDocument()
     expect(screen.getByText('Ana Pérez')).toBeInTheDocument()
     expect(sessionStorage.getItem('percha.token')).toBe('token-admin')
   })
@@ -56,7 +56,7 @@ describe('inicio de sesión', () => {
     await usuario.click(screen.getByRole('button', { name: 'Entrando…' }))
     expect(fetch.mock.calls.filter(([url]) => url === '/api/auth/login')).toHaveLength(1)
     liberar()
-    expect(await screen.findByRole('heading', { name: 'Productos', level: 1 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Hola, Ana', level: 1 })).toBeInTheDocument()
   })
 
   it('un token vencido al recargar vuelve al inicio con el aviso y borra el token', async () => {
