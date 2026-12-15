@@ -5,11 +5,13 @@ vendedor ya armado: así FastAPI no vuelve a validar la respuesta contra otro es
 puede agregar ni quitar `precio_costo` por su cuenta.
 """
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
 
 from app.database import SesionDep
 from app.dependencias import UsuarioActual, requiere_rol
-from app.models import Rol
+from app.models import Rol, Usuario
 from app.schemas.catalogo import (
     ProductoCambios,
     ProductoCrear,
@@ -73,8 +75,12 @@ def actualizar(producto_id: int, datos: ProductoCambios, sesion: SesionDep):
     return salida_producto(productos.actualizar_producto(sesion, producto_id, datos), es_admin=True)
 
 
-@router.post(
-    "/{producto_id}/variantes", status_code=201, dependencies=[SoloAdmin], response_model=None
-)
-def crear_variante(producto_id: int, datos: VarianteCrear, sesion: SesionDep):
-    return salida_variante(variantes.crear_variante(sesion, producto_id, datos), es_admin=True)
+@router.post("/{producto_id}/variantes", status_code=201, response_model=None)
+def crear_variante(
+    producto_id: int,
+    datos: VarianteCrear,
+    sesion: SesionDep,
+    usuario: Annotated[Usuario, SoloAdmin],
+):
+    variante = variantes.crear_variante(sesion, producto_id, datos, usuario.id)
+    return salida_variante(variante, es_admin=True)

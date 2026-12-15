@@ -5,21 +5,23 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
 from app.errores import ErrorApi, no_encontrado
-from app.models import Producto, Variante
+from app.models import Producto, TipoMovimiento, Variante
 from app.schemas.catalogo import VarianteCambios, VarianteCrear
+from app.services import inventario
 from app.services.comun import contiene, id_posible
 
 _INDICE_SKU = "uq_variantes_sku"
 _INDICE_COMBINACION = "uq_variantes_producto_talla_color_minuscula"
 
 
-def _guardar(sesion: Session, sku: str, variante_id: int | None) -> None:
-    """Confirma. Las dos reglas de unicidad las garantiza la base, aunque dos solicitudes compitan.
+def _enviar(sesion: Session, sku: str, variante_id: int | None) -> None:
+    """Envía la variante a la base, sin confirmar la transacción.
 
+    Las dos reglas de unicidad las garantiza la base, aunque dos solicitudes compitan.
     Si chocan el SKU y la combinación a la vez, siempre se responde `SKU_DUPLICADO`.
     """
     try:
-        sesion.commit()
+        sesion.flush()  # aquí la base comprueba los índices únicos
     except IntegrityError as error:
         sesion.rollback()
         indice = getattr(error.orig.diag, "constraint_name", None)
@@ -96,13 +98,26 @@ def obtener_variante(sesion: Session, variante_id: int, es_admin: bool) -> Varia
     return variante
 
 
-def crear_variante(sesion: Session, producto_id: int, datos: VarianteCrear) -> Variante:
+def crear_variante(
+    sesion: Session, producto_id: int, datos: VarianteCrear, usuario_id: int
+) -> Variante:
+    """Con `stock_inicial > 0`, la variante y su movimiento inicial se guardan juntas."""
     producto = sesion.get(Producto, producto_id) if id_posible(producto_id) else None
     if producto is None:
         raise no_encontrado("producto", producto_id)
-    variante = Variante(producto=producto, stock=0, **datos.model_dump())
+    campos = datos.model_dump(exclude={"stock_inicial"})
+    variante = Variante(producto=producto, stock=0, **campos)
     sesion.add(variante)
-    _guardar(sesion, datos.sku, None)
+    _enviar(sesion, datos.sku, None)  # la variante ya tiene id, pero aún no se confirma
+    if datos.stock_inicial > 0:
+        cambio = inventario.Cambio(
+            variante.id,
+            TipoMovimiento.INVENTARIO_INICIAL,
+            datos.stock_inicial,
+            "Inventario inicial",
+        )
+        inventario.aplicar_movimientos(sesion, usuario_id, [cambio])
+    sesion.commit()
     return variante
 
 
@@ -114,5 +129,6 @@ def actualizar_variante(sesion: Session, variante_id: int, datos: VarianteCambio
         raise no_encontrado("variante", variante_id)
     for campo, valor in datos.model_dump(exclude_unset=True).items():
         setattr(variante, campo, valor)
-    _guardar(sesion, variante.sku, variante_id)
+    _enviar(sesion, variante.sku, variante_id)
+    sesion.commit()
     return variante

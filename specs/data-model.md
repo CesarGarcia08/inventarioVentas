@@ -219,12 +219,14 @@ el servicio bloquea la fila de `detalle_venta` (`FOR UPDATE`) y compara con la s
 | usuario_id | INTEGER | NN | FK `usuarios.id` (usuario obligatorio) |
 | fecha | TIMESTAMPTZ | NN | DEFAULT now() |
 | tipo | VARCHAR(20) | NN | CHECK `IN ('inventario_inicial','entrada_compra','venta','devolucion','ajuste_dano','ajuste_extravio','ajuste_conteo')` |
-| cantidad | INTEGER | NN | CHECK `<> 0`; con signo |
+| cantidad | INTEGER | NN | CHECK `<> 0`; con signo (lo garantiza el CHECK `signo_segun_tipo`: positivo en entradas y devoluciones, negativo en ventas, daños y extravíos, y distinto de 0 en el ajuste por conteo) |
 | stock_resultante | INTEGER | NN | CHECK `>= 0` |
-| motivo | TEXT | NN | CHECK `length(trim(motivo)) > 0` (motivo obligatorio) |
+| motivo | TEXT | NN | CHECK `length(btrim(motivo, E' \t\n\r\f\x0B')) > 0` (motivo obligatorio: rechaza vacío y solo espacios, tabuladores o saltos de línea; no depende del idioma de la base) |
 | venta_id | INTEGER | NULL | FK `ventas.id` |
 | compra_id | INTEGER | NULL | FK `compras.id` |
 | devolucion_id | INTEGER | NULL | FK `devoluciones.id` |
+
+Las tres claves foráneas de origen se agregan en la migración que crea cada tabla (#7 `ventas`, #6 `compras`, #9 `devoluciones`); mientras tanto son columnas `INTEGER` sin FK, pero con el CHECK de origen ya activo. El servicio recorta el `motivo` y limita su largo a 200 caracteres.
 
 CHECK de signo: `tipo IN ('inventario_inicial','entrada_compra','devolucion') => cantidad > 0`;
 `tipo IN ('venta','ajuste_dano','ajuste_extravio') => cantidad < 0`; `ajuste_conteo` cualquiera.
@@ -236,7 +238,7 @@ CHECK de origen (RN-20), exactamente uno según el tipo:
 - `devolucion`: `devolucion_id` NN, los otros NULL.
 - `inventario_inicial`, `ajuste_dano`, `ajuste_extravio`, `ajuste_conteo`: los tres NULL.
 
-Índice `(variante_id, fecha)`. Inmutable en la práctica: la API no ofrece editar ni borrar (un *trigger* que lo imponga está diferido, ver `business-rules.md`).
+Índice `(variante_id, fecha)`. `fecha` es el inicio de la transacción (`now()`), así que el orden real de los movimientos es el de `id`. Inmutable en la práctica: la API no ofrece editar ni borrar (un *trigger* que lo imponga está diferido, ver `business-rules.md`).
 
 ### alertas_stock (M7)
 

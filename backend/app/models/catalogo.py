@@ -69,7 +69,7 @@ class Variante(Base):
     sku: Mapped[str] = mapped_column(String(40))
     talla: Mapped[str] = mapped_column(String(20))
     color: Mapped[str] = mapped_column(String(30))
-    # El stock solo cambia con movimientos de inventario (RN-20, issue #5): aquí nace en 0.
+    # El stock solo lo cambia el servicio de inventario (RN-20): aquí nace en 0.
     stock: Mapped[int] = mapped_column(server_default=text("0"))
     stock_minimo: Mapped[int] = mapped_column(server_default=text("0"))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

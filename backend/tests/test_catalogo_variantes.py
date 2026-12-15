@@ -1,17 +1,8 @@
 """Variantes: SKU, combinación única, stock inicial en 0, filtros y visibilidad."""
 
 import pytest
-from sqlalchemy import text
 
 from tests.test_catalogo_productos import contar_selects
-
-
-def poner_stock(motor, variante_id, stock):
-    """Prepara datos directo en la base: aún no hay movimientos de inventario (issue #5)."""
-    with motor.begin() as conexion:
-        conexion.execute(
-            text("UPDATE variantes SET stock = :s WHERE id = :id"), {"s": stock, "id": variante_id}
-        )
 
 
 def codigo(respuesta):
@@ -185,7 +176,7 @@ def test_se_pueden_crear_variantes_de_un_producto_inactivo(
     assert crear_variante(producto["id"])["producto"]["activo"] is False
 
 
-# ---------- CA-M2-04 (parte de #4): el stock no se escribe a mano ----------
+# ---------- CA-M2-04: el stock no se escribe a mano; `stock_inicial` crea un movimiento ----------
 
 
 def test_ca_m2_04_la_variante_nueva_tiene_stock_cero_y_el_stock_no_se_edita(
@@ -202,14 +193,14 @@ def test_ca_m2_04_la_variante_nueva_tiene_stock_cero_y_el_stock_no_se_edita(
             {"campo": campo, "problema": "Campo no permitido."}
         ]
     assert api.get(f"/api/variantes/{variante['id']}", headers=admin).json()["stock"] == 0
+    assert api.get("/api/inventario/movimientos", headers=admin).json()["total"] == 0
 
 
-@pytest.mark.parametrize("campo", ["stock", "stock_inicial"])
-def test_crear_con_stock_o_stock_inicial_da_422_hasta_el_issue_5(api, admin, crear_producto, campo):
+def test_crear_con_stock_da_422_y_no_crea_la_variante(api, admin, crear_producto):
     producto = crear_producto()
     respuesta = api.post(
         f"/api/productos/{producto['id']}/variantes",
-        json={"sku": "A-1", "talla": "M", "color": "rojo", campo: 5},
+        json={"sku": "A-1", "talla": "M", "color": "rojo", "stock": 5},
         headers=admin,
     )
     assert respuesta.status_code == 422
@@ -392,11 +383,10 @@ def test_las_variantes_exigen_sesion(api, crear_producto, crear_variante):
 
 
 def test_el_vendedor_ve_la_variante_con_precio_de_venta_y_stock_sin_costo(
-    api, vendedor, motor, crear_producto, crear_variante
+    api, vendedor, crear_producto, crear_variante
 ):
     producto = crear_producto(costo="22.00", venta="45.50")
-    variante = crear_variante(producto["id"], stock_minimo=3)
-    poner_stock(motor, variante["id"], 8)
+    variante = crear_variante(producto["id"], stock_minimo=3, stock_inicial=8)
 
     respuesta = api.get(f"/api/variantes/{variante['id']}", headers=vendedor)
 
@@ -418,17 +408,15 @@ def test_el_vendedor_ve_la_variante_con_precio_de_venta_y_stock_sin_costo(
 
 
 @pytest.fixture
-def surtido(crear_producto, crear_variante, crear_categoria, motor):
+def surtido(crear_producto, crear_variante, crear_categoria):
     """Tres variantes: JEAN-S (stock 0), JEAN-M (stock 2, mínimo 3), CAM-M (stock 9, mínimo 3)."""
     jeans = crear_categoria("Jeans")
     camisas = crear_categoria("Camisas")
     jean = crear_producto("Jean slim", categoria_id=jeans["id"])
     camisa = crear_producto("Camisa lino", categoria_id=camisas["id"])
     sin_stock = crear_variante(jean["id"], sku="JEAN-S", talla="S", stock_minimo=3)
-    bajo = crear_variante(jean["id"], sku="JEAN-M", talla="M", stock_minimo=3)
-    alto = crear_variante(camisa["id"], sku="CAM-M", talla="M", stock_minimo=3)
-    poner_stock(motor, bajo["id"], 2)
-    poner_stock(motor, alto["id"], 9)
+    bajo = crear_variante(jean["id"], sku="JEAN-M", talla="M", stock_minimo=3, stock_inicial=2)
+    alto = crear_variante(camisa["id"], sku="CAM-M", talla="M", stock_minimo=3, stock_inicial=9)
     return {
         "jeans": jeans,
         "jean": jean,

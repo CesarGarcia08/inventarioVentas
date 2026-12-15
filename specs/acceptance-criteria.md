@@ -35,7 +35,7 @@ Los criterios de aceptación de los issues sin número de regla (base, interfaz,
 | CA-M2-07 | Una variante con SKU `JEAN-32-NEG` | Se crea otra con SKU `" jean-32-neg "` | 409 `SKU_DUPLICADO`; un SKU nuevo `" abc-1 "` se guarda como `ABC-1` | RN-04 | #4 |
 | CA-M2-02 | Producto, talla y color ya existentes | Se crea la misma combinación con otro SKU | 409 `VARIANTE_DUPLICADA` (también con otra capitalización) | RN-05 | #4 |
 | CA-M2-03 | Un producto con variantes | El administrador lo desactiva | El vendedor no lo ve (ni en listas ni por id, ni sus variantes: 404); el administrador sí, con sus datos intactos. **En #4 se verifica esto**; el 409 `PRODUCTO_INACTIVO` al vender y que el historial de ventas y movimientos siga intacto se verifican en #7 (las ventas llegan con ese issue) | RN-08 | #4, #7 |
-| CA-M2-04 | Una variante nueva sin `stock_inicial` | Se consulta, y luego se envía `stock` en `PATCH` | Stock 0; el `PATCH` con `stock` da 422 (**#4**; en #4 tampoco se acepta `stock_inicial`). Con `stock_inicial = 5` hay un movimiento `inventario_inicial` y stock 5 (**#5**, con la tabla de movimientos) | RN-07 | #4, #5 |
+| CA-M2-04 | Una variante nueva sin `stock_inicial` | Se consulta, y luego se envía `stock` en `PATCH` | Stock 0 y sin movimientos; el `PATCH` con `stock` o `stock_inicial` da 422 (**#4**). Al crear con `stock_inicial = 5` hay un movimiento `inventario_inicial` (motivo "Inventario inicial") y stock 5, guardados juntos (**#5**) | RN-07 | #4, #5 |
 | CA-M2-05 | Un producto | Se guarda con `precio_venta < precio_costo` | 422 `VALIDACION_FALLIDA` | RN-06 | #4 |
 | CA-M2-06 | Un vendedor autenticado | Consulta productos, variantes, ventas y devoluciones | Ve `precio_venta` y stock; ninguna respuesta contiene `precio_costo`, `costo_unitario` ni `valor_costo` (decisión de César, 13/12/2026). En #4 se verifica en productos y variantes (incluidas las anidadas y los errores); ventas y devoluciones, en #7 y #9 | RN-09 | #4, #7, #9 |
 
@@ -90,8 +90,8 @@ Los criterios de aceptación de los issues sin número de regla (base, interfaz,
 | CA-M6-03 | Un movimiento sin usuario o con motivo vacío | Se intenta guardar (servicio y base) | Se rechaza y no cambia el stock | RN-20 | #5 |
 | CA-M6-04 | Variante con stock 5 | Ajuste por daño de 1 y luego por extravío de 1 | Stock 3 y dos movimientos con usuario y motivo | RN-21 | #5 |
 | CA-M6-05 | Sistema con stock 5 y conteo físico de 4 | Ajuste `conteo` con `stock_contado 4` | Movimiento `ajuste_conteo` de -1, stock 4. Con `stock_contado 5` da 422 `SIN_DIFERENCIA` | RN-21 | #5 |
-| CA-M6-06 | Movimientos de varios usuarios y fechas | `GET /api/inventario/movimientos` con filtros | Devuelve solo los que cumplen (fechas inclusivas); un vendedor recibe 403 | RN-02, RN-20 | #5 |
-| CA-M6-07 | Un movimiento existente | Se busca una ruta para editarlo o borrarlo | La API no ofrece ninguna (`PUT`, `PATCH` o `DELETE` en `/api/inventario/movimientos` dan 405) | RN-20 | #5 |
+| CA-M6-06 | Movimientos de varios usuarios y fechas | `GET /api/inventario/movimientos` con filtros | Devuelve solo los que cumplen (`desde` y `hasta` son días de Panamá, inclusivos); un vendedor recibe 403 | RN-02, RN-20 | #5 |
+| CA-M6-07 | Un movimiento existente | Se busca una ruta para editarlo o borrarlo | La API no ofrece ninguna: `PUT`, `PATCH` y `DELETE` en `/api/inventario/movimientos` dan 405, y `/api/inventario/movimientos/{id}` no existe (404) | RN-20 | #5 |
 | CA-M6-08 | Movimiento `venta` sin `venta_id`, o `entrada_compra` con `venta_id` | Se inserta | La base rechaza por el CHECK de origen | RN-20 | #5 |
 
 ## M7 Alertas y reportes

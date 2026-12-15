@@ -138,8 +138,8 @@ Objeto:
 (`precio_costo` solo ADM; el precio sale del producto.)
 - `GET /api/variantes?q=&producto_id=&categoria_id=&con_stock=&stock_bajo=&pagina=&tamano=` -> paginado. `q` busca por SKU o nombre de producto (sin distinguir mayúsculas). `con_stock=true`: `stock > 0`; `con_stock=false`: `stock = 0`. `stock_bajo=true` (`stock <= stock_minimo`) solo ADM; `stock_bajo=false` (`stock > stock_minimo`) también. **El vendedor que envíe `stock_bajo`, con cualquier valor, recibe 403** `PERMISO_DENEGADO`. El vendedor no ve las variantes de productos inactivos.
 - `GET /api/variantes/{id}`. Para el vendedor, la variante de un producto inactivo da 404, igual que una inexistente.
-- `POST /api/productos/{id}/variantes` (ADM) `{sku, talla, color, stock_minimo?: 0}` -> `201`. `sku` 1 a 40 caracteres (único, RN-04), `talla` 1 a 20, `color` 1 a 30, `stock_minimo >= 0`. 409 `SKU_DUPLICADO` / `VARIANTE_DUPLICADA` (producto + talla + color sin distinguir mayúsculas, RN-05). 404 si el producto no existe (un producto inactivo sí admite variantes).
-  **Hasta el issue #5 la variante nace siempre con stock 0 y `stock_inicial` no se acepta (422, campo desconocido).** El issue #5, que crea la tabla `movimientos_inventario`, agrega `stock_inicial?: 0`: si es `> 0`, crea el movimiento `inventario_inicial` con motivo "Inventario inicial" (RN-07, RN-20).
+- `POST /api/productos/{id}/variantes` (ADM) `{sku, talla, color, stock_minimo?: 0, stock_inicial?: 0}` -> `201`. `sku` 1 a 40 caracteres (único, RN-04), `talla` 1 a 20, `color` 1 a 30, `stock_minimo >= 0`. 409 `SKU_DUPLICADO` / `VARIANTE_DUPLICADA` (producto + talla + color sin distinguir mayúsculas, RN-05). 404 si el producto no existe (un producto inactivo sí admite variantes).
+  `stock_inicial` es un entero entre 0 y 2 147 483 647 (como `stock_minimo`). Si es `> 0`, la variante y su movimiento `inventario_inicial` (motivo "Inventario inicial", usuario que la crea) se guardan en la misma transacción; si algo falla, no queda ninguno de los dos. Con 0 o sin enviarlo no se crea movimiento (RN-07, RN-20). No existe un campo `stock` y `PATCH` tampoco acepta `stock_inicial`.
 - `PATCH /api/variantes/{id}` (ADM) `{sku?, talla?, color?, stock_minimo?}`. Enviar `stock` -> 422 (RN-07). Mismos 409 que al crear. Cambiar `stock_minimo` re-evalúa la alerta (RN-23) **a partir del issue #11**; antes no hay alertas.
 
 ## 6. M3 Proveedores y compras (solo ADM)
@@ -223,7 +223,9 @@ Objeto:
 ## 9. M6 Inventario
 
 ### GET /api/inventario/movimientos (ADM)
-Filtros: `variante_id`, `tipo`, `usuario_id`, `desde`, `hasta`, `pagina`, `tamano`. Orden: más reciente primero.
+Filtros: `variante_id`, `tipo`, `usuario_id`, `desde`, `hasta`, `pagina`, `tamano`. Orden: más reciente primero, por `id` descendente (`fecha` es el inicio de la transacción y dos movimientos concurrentes pueden empatar o cruzarse).
+
+`desde` y `hasta` (`YYYY-MM-DD`) son **días de `America/Panama`**, inclusivos: un movimiento de las 23:30 hora de Panamá pertenece a ese día aunque en UTC ya sea el siguiente. `desde > hasta` da 422 (campo `hasta`). Fechas extremas (`0001-01-01`, `9999-12-31`) son válidas. `tipo` desconocido, ids fuera de 1 a 2 147 483 647 y paginación fuera de rango dan 422. `fecha` sale en ISO 8601 con el desfase `-05:00`.
 ```json
 {"items": [{"id": 880, "fecha": "2026-12-14T15:30:00-05:00", "variante_id": 12, "sku": "CAM-M-AZU",
   "tipo": "venta", "cantidad": -2, "stock_resultante": 6, "motivo": "Venta #101",
@@ -238,8 +240,12 @@ Filtros: `variante_id`, `tipo`, `usuario_id`, `desde`, `hasta`, `pagina`, `taman
 {"variante_id": 12, "tipo": "extravio", "cantidad": 1, "motivo": "No aparece en bodega"}
 {"variante_id": 12, "tipo": "conteo", "stock_contado": 5, "motivo": "Conteo físico de diciembre"}
 ```
-`dano` y `extravio` usan `cantidad > 0`; `conteo` usa `stock_contado >= 0`. `201`: `{"movimiento": {...como en el listado...}, "stock": 5}`.
-Errores: 409 `STOCK_INSUFICIENTE` (restaría más de lo que hay), 422 (`motivo` vacío, `SIN_DIFERENCIA`).
+`dano` y `extravio` usan solo `cantidad` (entero `>= 1`); `conteo` usa solo `stock_contado` (entero `>= 0`). Enviar el campo del otro tipo, los dos o ninguno da 422 con el `campo` que sobra o falta (`cantidad` o `stock_contado`). Todos los números son enteros JSON hasta 2 147 483 647. `motivo`: obligatorio, se recorta, de 1 a 200 caracteres, sin carácter nulo ni sustitutos sueltos (un texto de solo espacios, tabuladores o saltos de línea cuenta como vacío). Se permiten ajustes en variantes de productos inactivos (RN-08). Los campos desconocidos dan 422.
+
+`201`: `{"movimiento": {...como en el listado...}, "stock": 5}`, donde `stock` es el stock resultante.
+Errores: 404 `NO_ENCONTRADO` (`detalle: {"recurso": "variante", "id": n}`), 409 `STOCK_INSUFICIENTE` (restaría más de lo que hay; `detalle` como en la sección 1), 422 `VALIDACION_FALLIDA` y 422 `SIN_DIFERENCIA` (el conteo coincide con el stock). El conteo calcula la diferencia con el stock ya bloqueado, no con uno leído antes (RN-21, RN-22).
+
+No existen rutas para editar o borrar movimientos: `PUT`, `PATCH` y `DELETE` sobre `/api/inventario/movimientos` dan 405 `METODO_NO_PERMITIDO`, y `/api/inventario/movimientos/{id}` no existe en ningún método (404).
 
 ## 10. M7 Reportes y alertas (solo ADM)
 
