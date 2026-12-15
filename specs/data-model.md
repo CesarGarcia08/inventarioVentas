@@ -262,8 +262,9 @@ CHECK de origen (RN-20), exactamente uno según el tipo:
 | enviada_en | TIMESTAMPTZ | NULL | |
 | repuesta_en | TIMESTAMPTZ | NULL | NULL = alerta abierta |
 
-UNIQUE parcial `(variante_id) WHERE repuesta_en IS NULL`: como máximo una alerta abierta por variante, lo que
-garantiza que **no se repita hasta reponer** (RN-23).
+UNIQUE parcial `uq_alertas_stock_variante_abierta` sobre `(variante_id) WHERE repuesta_en IS NULL`: como máximo una alerta abierta por variante, lo que
+garantiza que **no se repita hasta reponer** (RN-23). Además, índice `ix_alertas_stock_variante_id`. Migración `0009` (issue #11).
+`enviada_en` se llena solo con `estado_envio = 'enviada'`; `error_envio` solo con `'fallida'` (texto breve, máx. 200 caracteres, sin URL ni secretos). Una alerta `pendiente` es el envío en curso o que no terminó porque el proceso murió: sigue abierta y visible.
 
 ## Cobertura de reglas
 
@@ -279,4 +280,4 @@ garantiza que **no se repita hasta reponer** (RN-23).
 | SKU único y combinación única (RN-04, RN-05) | UNIQUE en `variantes` |
 | Alerta no repetida hasta reponer (RN-23) | UNIQUE parcial en `alertas_stock` |
 | Devolución parcial y acumulada (RN-15) | `detalle_devolucion` ligado a `detalle_venta`, bloqueo y suma en el servicio |
-| MCP sin acceso a usuarios (RN-25) | Rol `mcp_lector` **[Propuesta]** con `SELECT` solo en las tablas que leen las herramientas (`categorias`, `productos`, `variantes`, `ventas`, `detalle_venta`, `devoluciones`, `detalle_devolucion`), concedido tabla por tabla en `mcp_server/sql/crear_rol_mcp_lector.sql`; sin `usuarios` ni `INSERT/UPDATE/DELETE`. Una tabla nueva (por ejemplo `alertas_stock`) necesita su propio `GRANT` |
+| MCP sin acceso a usuarios (RN-25) | Rol `mcp_lector` **[Propuesta]** con `SELECT` solo en las tablas que leen las herramientas (`categorias`, `productos`, `variantes`, `ventas`, `detalle_venta`, `devoluciones`, `detalle_devolucion`), concedido tabla por tabla en `mcp_server/sql/crear_rol_mcp_lector.sql`; sin `usuarios` ni `INSERT/UPDATE/DELETE`. Una tabla nueva que una herramienta necesite requiere su propio `GRANT`; `alertas_stock` **no** se concede (el MCP no la usa) |

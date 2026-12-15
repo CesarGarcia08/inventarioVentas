@@ -82,7 +82,7 @@ Si falta stock en cualquier artículo: `409 STOCK_INSUFICIENTE` y no se guarda n
 
 1. Una operación (venta, ajuste, compra, devolución o cambio de `stock_minimo`) termina y deja una variante con `stock <= stock_minimo`.
 2. Si no existe una alerta abierta para esa variante, se inserta en `alertas_stock` con `estado_envio = 'pendiente'` dentro de la misma transacción.
-3. Tras el commit, el backend envía el webhook a n8n con un tiempo límite corto. Éxito: `enviada`. Fallo: `fallida` con el error; la venta ya está completa (RN-23).
+3. Tras el commit, un hilo aparte del backend (con su propia sesión; la respuesta de la venta no lo espera) envía el webhook a n8n con un tiempo límite corto y sin seguir redirecciones. Éxito: `enviada`. Fallo (n8n apagado, lento, error HTTP o `N8N_WEBHOOK_URL` sin configurar): `fallida` con un error breve; la venta ya está completa (RN-23). Si el proceso muere antes de terminar, la alerta queda `pendiente`, abierta y visible; al arrancar, las `pendiente` de más de 2 minutos pasan a `fallida` ("envío interrumpido"). `enviada` significa que n8n aceptó el webhook (responde antes de enviar el correo), no que el correo llegó.
 4. n8n notifica al administrador por correo.
 5. Cuando el stock supera `stock_minimo`, la alerta se cierra (`repuesta_en`); solo entonces puede emitirse otra.
 

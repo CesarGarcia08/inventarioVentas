@@ -5,6 +5,7 @@ sustituye `buscar_promocion`. La tienda de `tienda` tiene dos variantes: la 1 es
 (categoría Camisetas, 20.00, costo 9.00) y la 2 un jean (categoría Jeans, 45.50, costo 22.00).
 """
 
+import threading
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
@@ -1072,6 +1073,8 @@ def contar_consultas(motor, accion, fragmento):
     vistas = []
 
     def registrar(conexion, cursor, sentencia, *resto):
+        if threading.current_thread().name.startswith("alertas-n8n"):
+            return  # el hilo del webhook (RN-23) corre aparte de la solicitud: no cuenta
         if fragmento in sentencia:
             vistas.append(sentencia)
 

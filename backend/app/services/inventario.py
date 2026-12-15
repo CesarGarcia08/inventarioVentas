@@ -16,6 +16,7 @@ from app.errores import ErrorApi, no_encontrado
 from app.models import MovimientoInventario, TipoMovimiento, Variante
 from app.schemas.comun import ID_MAXIMO, sin_caracter_nulo
 from app.schemas.inventario import MOTIVO_MAXIMO, AjusteCrear
+from app.services import alertas
 from app.services.comun import condiciones_de_dias, id_posible
 
 _TIPO_DEL_AJUSTE = {
@@ -177,7 +178,8 @@ def aplicar_movimientos(
         )
     sesion.add_all(movimientos)
     sesion.flush()
-    # Issue #11: aquí se evaluarán las alertas de stock bajo (RN-23) con el stock final.
+    # RN-23: con las variantes bloqueadas y el stock final, en esta misma transacción.
+    alertas.evaluar(sesion, [variantes[c.variante_id] for c in cambios])
     return movimientos
 
 

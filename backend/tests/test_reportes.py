@@ -6,6 +6,7 @@ Los datos salen de la API (ventas, devoluciones, productos). Solo las fechas se 
 """
 
 import random
+import threading
 import time
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
@@ -626,6 +627,8 @@ def sentencias(motor, accion):
     registradas = []
 
     def registrar(conexion, cursor, sentencia, *resto):
+        if threading.current_thread().name.startswith("alertas-n8n"):
+            return  # el hilo del webhook (RN-23) corre aparte de la solicitud: no cuenta
         registradas.append(sentencia)
 
     event.listen(motor, "before_cursor_execute", registrar)
