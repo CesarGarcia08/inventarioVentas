@@ -8,7 +8,7 @@ Sistema web de inventario y ventas para una tienda de ropa pequeña (Percha). Pr
 
 ## Estado
 
-Backend con FastAPI, PostgreSQL (SQLAlchemy y Alembic), usuarios con contraseñas Argon2, sesión con JWT, roles `administrador` y `vendedor` (`POST /api/auth/login`, `GET /api/auth/yo`), catálogo de categorías, productos y variantes (`/api/categorias`, `/api/productos`, `/api/variantes`), inventario con ajustes por daño, extravío o conteo físico y la lista de movimientos (`POST /api/inventario/ajustes`, `GET /api/inventario/movimientos`, y `stock_inicial` al crear una variante), proveedores y compras que aumentan el stock de forma atómica (`/api/proveedores`, `/api/compras`), ventas con ITBMS que descuentan el stock de forma atómica y sin vender por encima del stock (`POST /api/ventas/calcular`, `/api/ventas`), promociones por temporada o por categoría que se aplican solas en la venta sin bajar del costo (`/api/promociones`, `/api/promociones/vigentes`), devoluciones totales o parciales de una venta que reingresan el stock y calculan el reembolso con los valores congelados de la venta (`/api/devoluciones`), reportes de ventas por día, más vendidos y valor del inventario solo para el administrador (`/api/reportes/ventas-por-dia`, `/mas-vendidos`, `/valor-inventario`) y `GET /api/salud`. El frontend React muestra el estado de la API y de PostgreSQL. Los demás módulos de negocio (alertas de stock, asistente de IA, etc.) llegan en los siguientes issues.
+Backend con FastAPI, PostgreSQL (SQLAlchemy y Alembic), usuarios con contraseñas Argon2, sesión con JWT, roles `administrador` y `vendedor` (`POST /api/auth/login`, `GET /api/auth/yo`), catálogo de categorías, productos y variantes (`/api/categorias`, `/api/productos`, `/api/variantes`), inventario con ajustes por daño, extravío o conteo físico y la lista de movimientos (`POST /api/inventario/ajustes`, `GET /api/inventario/movimientos`, y `stock_inicial` al crear una variante), proveedores y compras que aumentan el stock de forma atómica (`/api/proveedores`, `/api/compras`), ventas con ITBMS que descuentan el stock de forma atómica y sin vender por encima del stock (`POST /api/ventas/calcular`, `/api/ventas`), promociones por temporada o por categoría que se aplican solas en la venta sin bajar del costo (`/api/promociones`, `/api/promociones/vigentes`), devoluciones totales o parciales de una venta que reingresan el stock y calculan el reembolso con los valores congelados de la venta (`/api/devoluciones`), reportes de ventas por día, más vendidos y valor del inventario solo para el administrador (`/api/reportes/ventas-por-dia`, `/mas-vendidos`, `/valor-inventario`) y `GET /api/salud`, y el servidor MCP de solo lectura con cinco herramientas de consulta (`mcp_server/`, ver abajo). El frontend React muestra el estado de la API y de PostgreSQL. Los demás módulos de negocio (alertas de stock, agente de IA, etc.) llegan en los siguientes issues.
 
 ## Requisitos
 
@@ -123,6 +123,34 @@ npm run e2e:ver
 
 `e2e` corre las pruebas en tamaño de escritorio y de celular y guarda capturas en `test-results/`; `npx playwright show-report` abre el informe. `e2e:ver` abre una ventana para verlas paso a paso. No corren en la integración continua.
 
+## Servidor MCP (solo lectura)
+
+`mcp_server/` es un proceso aparte (Python, uv y el SDK oficial `mcp`) con exactamente cinco herramientas: `consultar_stock`, `stock_bajo`, `ventas_por_periodo`, `mas_vendidos` y `valor_inventario` (RN-25). Reutiliza `app.services.reportes` del backend (se agrega `backend/` al `sys.path`; el backend no es un paquete instalable), así que los resultados coinciden con los reportes. El agente del issue #13 lo consumirá como cliente MCP por **stdio**.
+
+**1. Crear el rol de solo lectura (una vez, lo hace un administrador de PostgreSQL).** En pgAdmin, conectado a la base `percha`, abre y ejecuta `mcp_server/sql/crear_rol_mcp_lector.sql`. El script es idempotente y no trae contraseña: crea `mcp_lector` y le da `SELECT` tabla por tabla (nunca `ALL TABLES`, para no exponer `usuarios`). El script también quita membresías y privilegios previos del rol, lo deja con `default_transaction_read_only = on` (segunda capa; la protección real son los permisos) y no cambia permisos de `PUBLIC` ni de otros roles; `TEMP` viene de `PUBLIC` y no se revoca (limitación aceptada). Después, en otra consulta que no se guarda en el repositorio: `ALTER ROLE mcp_lector PASSWORD '<clave>';`. Mientras no se asigne la clave, si `pg_hba.conf` usa `trust` para esa conexión el rol entra sin clave: asígnala antes de usar el servidor y no dejes `trust` en una base real. Una tabla nueva que necesite una herramienta (por ejemplo `alertas_stock`, del issue #11) requiere su propio `GRANT` en ese script y volver a ejecutarlo.
+
+**2. Configurar la conexión.** El servidor usa su propia variable `MCP_DATABASE_URL` (en la terminal o en `.env`, ver `.env.example`) y nunca `DATABASE_URL`; sin ella no arranca y lo dice sin mostrar credenciales. También se niega a arrancar si esa conexión es superusuario o puede escribir (incluso por columna), crear objetos en `public`, usar secuencias o leer cualquier columna de `usuarios`. Sus sesiones abren con `default_transaction_read_only=on`, solo como segunda capa.
+
+```powershell
+cd mcp_server
+uv sync
+$env:MCP_DATABASE_URL = "postgresql+psycopg://mcp_lector:CLAVE@localhost:5432/percha"
+uv run python -m percha_mcp
+```
+
+El comando arranca el servidor por stdio (solo el protocolo sale por stdout; los mensajes van a stderr). El proceso debe lanzarse con directorio de trabajo `mcp_server` y su propia venv: desde la raíz, `uv run --directory mcp_server python -m percha_mcp`. Un cliente MCP (el agente del issue #13) lo lanza con `command = uv`, `args = ["run", "--directory", "<ruta>/mcp_server", "python", "-m", "percha_mcp"]`, o con el Python de `mcp_server/.venv` y `cwd = mcp_server`.
+
+Pruebas y análisis (usan `TEST_DATABASE_URL`, una base `*_test`; no tocan el rol `mcp_lector` real):
+
+```powershell
+cd mcp_server
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest -rs
+```
+
+Las pruebas del rol y de la conexión por stdio crean `mcp_lector_test` con el mismo script SQL, así que el usuario de `TEST_DATABASE_URL` necesita poder crear roles (en CI `percha` es superusuario). En local, si no puede, esas pruebas se omiten con el motivo visible (`-rs`) y las demás corren con la conexión de ese usuario, que no está limitada a solo lectura; en CI no se omite nada.
+
 ## Integración continua
 
-`.github/workflows/ci.yml` corre en cada pull request y en cada push a `main`: el backend con PostgreSQL 17 de servicio (Ruff, migraciones y pytest) y el frontend (ESLint, Vitest y build).
+`.github/workflows/ci.yml` corre en cada pull request y en cada push a `main`: el backend con PostgreSQL 17 de servicio (Ruff, migraciones y pytest), el servidor MCP (Ruff y pytest, con PostgreSQL 17 y creación del rol de pruebas) y el frontend (ESLint, Vitest y build).

@@ -22,6 +22,7 @@ Cada decisión indica su origen. Las marcadas **[Propuesta]** no estaban en lo e
 - **Contexto:** el diagrama marca "Solo lectura" entre el servidor MCP y la base. Un agente de IA expuesto a texto no confiable no debe poder escribir ni leer credenciales.
 - **Decisión:** el MCP usa un rol de PostgreSQL con solo `SELECT` y sin acceso a `usuarios`; la protección la aplica la base, no el código.
 - **Consecuencias:** un intento de escritura falla en la base. Si una herramienta nueva necesita una tabla, hay que dar permiso explícito.
+- **Aplicación (issue #12):** el rol `mcp_lector` lo crea `mcp_server/sql/crear_rol_mcp_lector.sql`, un script idempotente sin contraseña que ejecuta un administrador de PostgreSQL; concede `SELECT` tabla por tabla (nunca `ALL TABLES`, que expondría `usuarios`). La clave se asigna aparte y vive solo en `MCP_DATABASE_URL`. Además, el servidor MCP se niega a arrancar si su conexión es superusuario, puede escribir, crear objetos, usar secuencias o leer `usuarios` (incluso por columna), y abre sesiones de solo lectura como segunda capa. `TEMP` viene de `PUBLIC` y no se revoca: limitación aceptada.
 
 ## ADR-04. Descuentos solo mediante promociones del administrador
 

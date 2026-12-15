@@ -45,6 +45,39 @@ jobs:
       - run: uv run alembic upgrade head
       - run: uv run pytest -rs
 
+  mcp_server:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: percha
+          POSTGRES_PASSWORD: clave-solo-para-ci
+          POSTGRES_DB: percha_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U percha -d percha_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Base desechable. El usuario `percha` es superusuario aquí y puede crear el rol de pruebas
+      # `mcp_lector_test` con el mismo script SQL que se usa en producción.
+      TEST_DATABASE_URL: postgresql+psycopg://percha:clave-solo-para-ci@localhost:5432/percha_test
+    defaults:
+      run:
+        working-directory: mcp_server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -rs
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
