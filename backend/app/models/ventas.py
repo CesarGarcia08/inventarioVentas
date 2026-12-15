@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from decimal import Decimal
-from types import SimpleNamespace
+from typing import NamedTuple
 
 from sqlalchemy import (
     CheckConstraint,
@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Numeric,
+    String,
     Text,
     UniqueConstraint,
     func,
@@ -20,6 +21,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base
 from app.models.catalogo import Variante
 from app.models.usuario import Usuario
+
+
+class PromocionCongelada(NamedTuple):
+    id: int
+    nombre: str
+    descuento_pct: Decimal
 
 
 class Venta(Base):
@@ -67,8 +74,11 @@ class DetalleVenta(Base):
     cantidad: Mapped[int]
     precio_unitario: Mapped[Decimal] = mapped_column(Numeric(12, 2))  # congelado (RN-13)
     costo_unitario: Mapped[Decimal] = mapped_column(Numeric(12, 2))  # congelado (RN-13)
-    # Sin clave foránea hasta el issue #8, que crea `promociones` (como `compra_id` en el #5).
-    promocion_id: Mapped[int | None]
+    # La promoción se guarda por id y por nombre: editarla o renombrarla no altera la venta (RN-13).
+    promocion_id: Mapped[int | None] = mapped_column(
+        ForeignKey("promociones.id", ondelete="RESTRICT")
+    )
+    promocion_nombre: Mapped[str | None] = mapped_column(String(100))
     descuento_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), server_default=text("0"))
     descuento_monto: Mapped[Decimal] = mapped_column(Numeric(12, 2), server_default=text("0"))
     descuento_limitado: Mapped[bool] = mapped_column(server_default=text("false"))
@@ -95,6 +105,10 @@ class DetalleVenta(Base):
         CheckConstraint(
             "descuento_monto = 0 OR promocion_id IS NOT NULL", name="descuento_solo_con_promocion"
         ),
+        # El nombre congelado existe si y solo si hay promoción.
+        CheckConstraint(
+            "(promocion_id IS NULL) = (promocion_nombre IS NULL)", name="promocion_nombre_congelado"
+        ),
     )
 
     # El producto, la talla y el color se leen de la variante (no se copian: la spec no lo pide).
@@ -119,13 +133,8 @@ class DetalleVenta(Base):
         return 0  # el issue #9 (devoluciones) lo calcula con la suma de `detalle_devolucion`
 
     @property
-    def promocion(self) -> SimpleNamespace | None:
-        # Issue #8: se reemplaza por una relación con `promociones`. Mientras no exista esa
-        # tabla solo se conoce el id; el nombre es un texto provisional.
+    def promocion(self) -> "PromocionCongelada | None":
+        """La promoción tal como estaba al vender (id, nombre y porcentaje congelados)."""
         if self.promocion_id is None:
             return None
-        return SimpleNamespace(
-            id=self.promocion_id,
-            nombre=f"Promoción #{self.promocion_id}",
-            descuento_pct=self.descuento_pct,
-        )
+        return PromocionCongelada(self.promocion_id, self.promocion_nombre, self.descuento_pct)

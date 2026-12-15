@@ -151,7 +151,7 @@ UNIQUE `(compra_id, variante_id)`. Índice en `variante_id` (issue #6).
 | creado_por | INTEGER | NN | FK `usuarios.id` |
 | creado_en | TIMESTAMPTZ | NN | DEFAULT now() |
 
-Vigente: `activa AND fecha_inicio <= hoy AND hoy <= fecha_fin`. Índice en `(fecha_inicio, fecha_fin)`.
+Vigente: `activa AND fecha_inicio <= hoy AND hoy <= fecha_fin`, con "hoy" de `America/Panama` (función inyectable `app.reloj.hoy`). Índice `ix_promociones_fecha_inicio_fecha_fin` en `(fecha_inicio, fecha_fin)` (migración `0006`). Las claves foráneas `categoria_id` y `creado_por` son `ON DELETE RESTRICT`; las promociones no se borran (se desactivan) y una promoción usada por una venta no se puede borrar de la base. Los CHECK se llaman `descuento_pct_en_rango` y `fechas_en_orden`.
 
 ### ventas (M4)
 
@@ -178,7 +178,8 @@ Vigente: `activa AND fecha_inicio <= hoy AND hoy <= fecha_fin`. Índice en `(fec
 | cantidad | INTEGER | NN | CHECK `> 0` |
 | precio_unitario | NUMERIC(12,2) | NN | CHECK `>= 0`; congelado |
 | costo_unitario | NUMERIC(12,2) | NN | CHECK `>= 0`; congelado |
-| promocion_id | INTEGER | NULL | FK `promociones.id` (la clave se agrega en el issue #8; hasta entonces es un `INTEGER` sin clave foránea) |
+| promocion_id | INTEGER | NULL | FK `promociones.id` ON DELETE RESTRICT (migración `0006`) |
+| promocion_nombre | VARCHAR(100) | NULL | nombre de la promoción al vender, congelado (RN-13); CHECK: es nulo si y solo si `promocion_id` es nulo |
 | descuento_pct | NUMERIC(5,2) | NN | DEFAULT 0, CHECK `BETWEEN 0 AND 100` (porcentaje de la promoción) |
 | descuento_monto | NUMERIC(12,2) | NN | DEFAULT 0, CHECK `>= 0` (monto real tras el piso de costo) |
 | descuento_limitado | BOOLEAN | NN | DEFAULT false (RN-19) |
@@ -186,7 +187,9 @@ Vigente: `activa AND fecha_inicio <= hoy AND hoy <= fecha_fin`. Índice en `(fec
 | importe_neto | NUMERIC(12,2) | NN | CHECK `= importe_bruto - descuento_monto` |
 
 CHECK de tabla: `importe_neto >= costo_unitario * cantidad` (piso de costo, RN-19) y
-`descuento_monto = 0 OR promocion_id IS NOT NULL` (sin descuento manual, RN-14). UNIQUE `(venta_id, variante_id)`. Índice en `variante_id` e índice en `ventas.fecha` (issue #7). Los CHECK de importes (`importe_bruto`, `importe_neto`, `base_imponible`, `total`) los calcula el servicio y los verifica la base; la migración `0005` los crea todos y deja `promocion_id` sin clave foránea (el issue #8 la agrega, como `compra_id` en el #6).
+`descuento_monto = 0 OR promocion_id IS NOT NULL` (sin descuento manual, RN-14). UNIQUE `(venta_id, variante_id)`. Índice en `variante_id` e índice en `ventas.fecha` (issue #7). Los CHECK de importes (`importe_bruto`, `importe_neto`, `base_imponible`, `total`) los calcula el servicio y los verifica la base; la migración `0005` los crea todos y deja `promocion_id` sin clave foránea; la `0006` (issue #8) agrega la clave, `promocion_nombre` y el CHECK `(promocion_id IS NULL) = (promocion_nombre IS NULL)`.
+
+`promocion_nombre` existe porque editar o renombrar una promoción no debe alterar ventas pasadas (RN-13, CA-M4-05): si el nombre se leyera de `promociones`, una venta vieja mostraría "Camisetas 25 %" con el 10 % que realmente se aplicó. Por eso la venta guarda el id, el nombre y el `descuento_pct` de la promoción tal como estaban, y la respuesta de la API (`promocion`) los arma de esas columnas, nunca de la tabla `promociones`.
 
 ### devoluciones (M4, M6)
 
@@ -271,6 +274,7 @@ garantiza que **no se repita hasta reponer** (RN-23).
 | Precio, costo, descuento e ITBMS congelados (RN-13) | `precio_unitario`, `costo_unitario`, `descuento_*`, `itbms_pct`, `itbms` en `detalle_venta` y `ventas` |
 | Piso de costo (RN-19) | CHECK `importe_neto >= costo_unitario * cantidad` |
 | Sin descuento manual (RN-14) | CHECK `descuento_monto = 0 OR promocion_id IS NOT NULL` |
+| Promoción válida y nombre congelado (RN-13, RN-17) | CHECK de `promociones` (`descuento_pct`, fechas), FK `detalle_venta.promocion_id` RESTRICT y CHECK `(promocion_id IS NULL) = (promocion_nombre IS NULL)` |
 | SKU único y combinación única (RN-04, RN-05) | UNIQUE en `variantes` |
 | Alerta no repetida hasta reponer (RN-23) | UNIQUE parcial en `alertas_stock` |
 | Devolución parcial y acumulada (RN-15) | `detalle_devolucion` ligado a `detalle_venta`, bloqueo y suma en el servicio |

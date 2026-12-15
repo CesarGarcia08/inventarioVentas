@@ -1,4 +1,5 @@
 import os
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -16,6 +17,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict  # noqa: E402
 from sqlalchemy import create_engine, make_url, text  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
+from app import reloj as reloj_app  # noqa: E402
 from app.database import get_engine  # noqa: E402
 from app.dependencias import requiere_rol  # noqa: E402
 from app.main import app, crear_app  # noqa: E402
@@ -78,7 +80,7 @@ def motor(url_base_real, _migrada):
         conexion.execute(
             text(
                 "TRUNCATE usuarios, categorias, productos, variantes, movimientos_inventario, "
-                "proveedores, compras, detalle_compra, ventas, detalle_venta "
+                "proveedores, compras, detalle_compra, ventas, detalle_venta, promociones "
                 "RESTART IDENTITY CASCADE"
             )
         )
@@ -210,6 +212,18 @@ def crear_variante(api, admin):
     return crear
 
 
+@pytest.fixture
+def tienda(api, admin, crear_producto, crear_variante, crear_categoria):
+    """Variante 1: Camiseta M azul (costo 9.00, venta 20.00, stock 5).
+    Variante 2: Jean slim 32 negro (costo 22.00, venta 45.50, stock 3). Usuario 1: administrador."""
+    camisetas = crear_categoria("Camisetas")
+    camiseta = crear_producto("Camiseta", categoria_id=camisetas["id"], costo="9.00", venta="20.00")
+    jean = crear_producto("Jean slim", costo="22.00", venta="45.50")
+    crear_variante(camiseta["id"], sku="CAM-M-AZU", talla="M", color="azul", stock_inicial=5)
+    crear_variante(jean["id"], sku="JEAN-32-NEG", talla="32", color="negro", stock_inicial=3)
+    return {"camiseta": camiseta, "jean": jean}
+
+
 def verificar_stock_igual_a_movimientos(motor) -> None:
     """Invariante de RN-20 (data-model.md): `stock = SUM(movimientos)` en cada variante.
 
@@ -232,3 +246,56 @@ def verificar_stock_igual_a_movimientos(motor) -> None:
         ).all()
     assert distintas == [], f"variantes con stock distinto de la suma: {distintas}"
     assert mal_acumulados == [], f"movimientos con stock_resultante mal calculado: {mal_acumulados}"
+
+
+# ---------- Reloj inyectable (RN-17) ----------
+
+# Mediodía en Panamá del 14/12/2026: el "hoy" de las pruebas, salvo que cambien el reloj.
+HOY_PRUEBAS = datetime(2026, 12, 14, 17, 0, tzinfo=UTC)
+
+
+@pytest.fixture(autouse=True)
+def reloj(monkeypatch):
+    """Fija el reloj de la app; devuelve una función para moverlo.
+
+    `reloj("2026-12-20")` pone el mediodía de ese día en Panamá; `reloj(datetime_con_zona)` pone
+    ese instante exacto (sirve para las 23:59 y las 00:00 de Panamá frente a UTC).
+    """
+
+    def fijar(cuando: str | date | datetime) -> None:
+        if isinstance(cuando, str):
+            cuando = date.fromisoformat(cuando)
+        if not isinstance(cuando, datetime):
+            cuando = datetime(cuando.year, cuando.month, cuando.day, 17, 0, tzinfo=UTC)
+        assert cuando.tzinfo is not None
+        monkeypatch.setattr(reloj_app, "ahora", lambda: cuando)
+
+    fijar(HOY_PRUEBAS)
+    return fijar
+
+
+@pytest.fixture
+def crear_promocion(api, admin):
+    """Crea una promoción real con la API (vigente en las pruebas por defecto)."""
+
+    def crear(
+        nombre="Promo",
+        pct="10.00",
+        inicio="2026-12-01",
+        fin="2026-12-31",
+        categoria_id=None,
+        **extra,
+    ) -> dict:
+        cuerpo = {
+            "nombre": nombre,
+            "descuento_pct": pct,
+            "fecha_inicio": inicio,
+            "fecha_fin": fin,
+            **({"categoria_id": categoria_id} if categoria_id is not None else {}),
+            **extra,
+        }
+        respuesta = api.post("/api/promociones", json=cuerpo, headers=admin)
+        assert respuesta.status_code == 201, respuesta.text
+        return respuesta.json()
+
+    return crear
