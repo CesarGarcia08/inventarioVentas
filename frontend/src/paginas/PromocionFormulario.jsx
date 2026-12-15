@@ -5,6 +5,7 @@ import { categorias, promociones } from '../api/servicios.js'
 import { Aviso, AvisoError } from '../componentes/Aviso.jsx'
 import Campo from '../componentes/Campo.jsx'
 import { Cargando, ErrorCarga } from '../componentes/Estados.jsx'
+import Encabezado from '../componentes/Encabezado.jsx'
 import { camposDeError } from '../utilidades/errores.js'
 import { useCargar, useEnfocarError, useEnvio, useTitulo } from '../utilidades/hooks.js'
 
@@ -70,10 +71,7 @@ function Formulario({ promocion, cats }) {
   const campos = { ...camposDeError(error, error?.detalle?.recurso === 'categoria' ? { NO_ENCONTRADO: 'categoria_id' } : {}), ...locales }
   return (
     <section className="pantalla" aria-labelledby="t-pform">
-      <p className="migas">
-        <Link to="/promociones">Promociones</Link> / {editando ? promocion.nombre : 'Nueva promoción'}
-      </p>
-      <h1 id="t-pform">{editando ? 'Editar promoción' : 'Nueva promoción'}</h1>
+      <Encabezado id="t-pform" titulo={editando ? 'Editar promoción' : 'Nueva promoción'} migas={<><Link to="/promociones">Promociones</Link> / {editando ? promocion.nombre : 'Nueva promoción'}</>} />
       {locales?.general && <Aviso tipo="info">{locales.general}</Aviso>}
       <AvisoError error={error} titulo="No se guardó la promoción" camposMostrados={CAMPOS} />
       <form className="formulario tarjeta" onSubmit={guardar} noValidate ref={formulario}>

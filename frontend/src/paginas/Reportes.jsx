@@ -16,7 +16,6 @@ function FormularioFechas({ inicial, errores, alFiltrar }) {
   const [hasta, setHasta] = useState(inicial.hasta)
   return (
     <form
-      className="filtros tarjeta filtros-fila"
       aria-label="Período de los reportes"
       onSubmit={(e) => {
         e.preventDefault()
@@ -33,11 +32,9 @@ function FormularioFechas({ inicial, errores, alFiltrar }) {
         <input id="r-hasta" type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} aria-invalid={errores.hasta ? 'true' : undefined} aria-describedby={errores.hasta ? 'r-hasta-error' : undefined} />
         {errores.hasta && <span className="error-campo" id="r-hasta-error">Error: {errores.hasta}</span>}
       </div>
-      <div className="botones">
-        <button className="btn" type="submit">
-          Ver período
-        </button>
-      </div>
+      <button className="btn" type="submit">
+        Ver período
+      </button>
     </form>
   )
 }
@@ -57,32 +54,34 @@ function VentasPorDia({ periodo, bloque }) {
       {error && error.estado !== 422 && <ErrorCarga error={error} alReintentar={bloque.recargar} />}
       {datos && (
         <>
-          <dl className="cifras" aria-label="Totales del período">
-            <div>
-              <dt>Ventas</dt>
-              <dd>{dinero(datos.totales.ventas_total)}</dd>
-            </div>
-            <div>
-              <dt>Devoluciones</dt>
-              <dd>{dinero(datos.totales.devoluciones_total)}</dd>
-            </div>
-            <div className={datos.totales.neto.startsWith('-') ? 'cifra-negativa' : undefined}>
-              <dt>Neto</dt>
-              <dd>
-                {dinero(datos.totales.neto)}
-                {datos.totales.neto.startsWith('-') && <small>Se devolvió más de lo que se vendió</small>}
-              </dd>
-            </div>
-            <div>
-              <dt>Número de ventas</dt>
-              <dd>{datos.totales.num_ventas}</dd>
-            </div>
-          </dl>
-          {datos.dias.length === 0 || sinMovimiento(datos.dias) ? (
-            <EstadoVacio titulo="Sin ventas ni devoluciones en este período" texto="Prueba con otras fechas o con uno de los accesos rápidos." />
-          ) : (
-            <GraficoNeto dias={datos.dias} />
-          )}
+          <div className="reporte-dias">
+            <dl className="libro" aria-label="Totales del período">
+              <div>
+                <dt>Ventas</dt>
+                <dd>{dinero(datos.totales.ventas_total)}</dd>
+              </div>
+              <div>
+                <dt>Devoluciones</dt>
+                <dd>{dinero(datos.totales.devoluciones_total)}</dd>
+              </div>
+              <div className={`principal-cifra${datos.totales.neto.startsWith('-') ? ' cifra-negativa' : ''}`}>
+                <dt>Neto</dt>
+                <dd>
+                  {dinero(datos.totales.neto)}
+                  {datos.totales.neto.startsWith('-') && <small>Se devolvió más de lo que se vendió</small>}
+                </dd>
+              </div>
+              <div>
+                <dt>Número de ventas</dt>
+                <dd>{datos.totales.num_ventas}</dd>
+              </div>
+            </dl>
+            {datos.dias.length === 0 || sinMovimiento(datos.dias) ? (
+              <EstadoVacio titulo="Sin ventas ni devoluciones en este período" texto="Prueba con otras fechas o con uno de los accesos rápidos." />
+            ) : (
+              <GraficoNeto dias={datos.dias} />
+            )}
+          </div>
           {datos.dias.length > 0 && (
             <details className="tabla-alterna">
               <summary>Ver datos en tabla</summary>
@@ -153,7 +152,7 @@ function Ganancia({ periodo, bloque }) {
             <EstadoVacio titulo="Sin ganancia que mostrar en este período" texto="No hubo ventas ni devoluciones. Prueba con otras fechas o con uno de los accesos rápidos." />
           ) : (
             <>
-              <h3>Ganancia por producto</h3>
+              <h3 className="solo-lector">Ganancia por producto</h3>
               <p className="ayuda">Se muestran hasta 10, de mayor a menor ganancia. Las cifras de arriba suman todos los productos.</p>
               <BarrasGanancia
                 etiqueta="Ganancia por producto"
@@ -211,7 +210,7 @@ function MasVendidos({ agrupar, categoria, lista, bloque, alCambiar, enlaceAgrup
           </Link>
         </nav>
         <div className="campo">
-          <label htmlFor="r-categoria">Categoría</label>
+          <label htmlFor="r-categoria" className="solo-lector">Categoría</label>
           <select id="r-categoria" value={categoria} onChange={(e) => alCambiar(e.target.value)}>
             <option value="">Todas las categorías</option>
             {categoria && !conocida && <option value={categoria}>Categoría n.º {categoria}</option>}
@@ -278,9 +277,11 @@ function ValorInventario() {
   const bloque = useCargar(() => reportes.valorInventario(), 'valor')
   const { datos, error } = bloque
   return (
-    <section className="bloque" aria-labelledby="r-valor">
-      <h2 id="r-valor">Valor del inventario</h2>
-      <p className="ayuda">Es el valor de hoy, con el stock y los precios actuales. No cambia con las fechas de arriba.</p>
+    <section className="bloque tira" aria-labelledby="r-valor">
+      <div className="tira-titulo">
+        <h2 id="r-valor">Valor del inventario</h2>
+        <p className="ayuda">Es el valor de hoy, con el stock y los precios actuales. No cambia con las fechas de arriba.</p>
+      </div>
       {bloque.cargando && <Cargando texto="Cargando el valor del inventario…" filas={2} columnas={2} />}
       {error && <ErrorCarga error={error} alReintentar={bloque.recargar} />}
       {datos && datos.variantes === 0 && <EstadoVacio titulo="Todavía no hay variantes" texto="Cuando haya prendas con stock, aquí verás cuánto valen." />}
@@ -348,30 +349,34 @@ export default function Reportes() {
     <section className="pantalla" aria-labelledby="t-rep">
       <div className="cabecera">
         <h1 id="t-rep">Reportes</h1>
+        <p className="nota-cabecera">Las fechas son de Panamá.</p>
       </div>
-      <p className="ayuda">Ventas, ganancia, productos más vendidos y valor del inventario. Las fechas son de Panamá.</p>
-      <FormularioFechas key={`${periodo.desde}|${periodo.hasta}`} inicial={periodo} errores={erroresFechas} alFiltrar={(v) => setParametros(enlaceBusqueda(parametros, v))} />
-      <nav className="pestanas" aria-label="Accesos rápidos de fechas">
-        {rapidos.map((r) => (
-          <Link
-            key={r.clave}
-            to={enlace({ desde: r.desde, hasta: r.hasta })}
-            aria-current={r.desde === periodo.desde && r.hasta === periodo.hasta ? 'true' : undefined}
-          >
-            {r.texto}
-          </Link>
-        ))}
-      </nav>
+      <div className="periodo">
+        <nav className="pestanas" aria-label="Accesos rápidos de fechas">
+          {rapidos.map((r) => (
+            <Link
+              key={r.clave}
+              to={enlace({ desde: r.desde, hasta: r.hasta })}
+              aria-current={r.desde === periodo.desde && r.hasta === periodo.hasta ? 'true' : undefined}
+            >
+              {r.texto}
+            </Link>
+          ))}
+        </nav>
+        <FormularioFechas key={`${periodo.desde}|${periodo.hasta}`} inicial={periodo} errores={erroresFechas} alFiltrar={(v) => setParametros(enlaceBusqueda(parametros, v))} />
+      </div>
       <VentasPorDia periodo={periodo} bloque={ventas} />
-      <Ganancia periodo={periodo} bloque={gananciaBloque} />
-      <MasVendidos
-        bloque={mas}
-        agrupar={agrupar}
-        categoria={categoria}
-        lista={cats.datos ?? []}
-        alCambiar={(valor) => setParametros(new URLSearchParams(enlace({ categoria: valor }).search))}
-        enlaceAgrupar={(valor) => enlace({ agrupar: valor === 'producto' ? '' : valor })}
-      />
+      <div className="lado-a-lado">
+        <Ganancia periodo={periodo} bloque={gananciaBloque} />
+        <MasVendidos
+          bloque={mas}
+          agrupar={agrupar}
+          categoria={categoria}
+          lista={cats.datos ?? []}
+          alCambiar={(valor) => setParametros(new URLSearchParams(enlace({ categoria: valor }).search))}
+          enlaceAgrupar={(valor) => enlace({ agrupar: valor === 'producto' ? '' : valor })}
+        />
+      </div>
       <ValorInventario />
     </section>
   )

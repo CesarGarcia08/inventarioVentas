@@ -126,7 +126,6 @@ export default function Movimientos() {
 
   return (
     <section className="pantalla" aria-labelledby="t-mov">
-      {ubicacion.state?.aviso && <Aviso tipo="ok" titulo={ubicacion.state.aviso} />}
       <div className="cabecera">
         <h1 id="t-mov">Movimientos de inventario</h1>
         <div className="acciones">
@@ -135,6 +134,7 @@ export default function Movimientos() {
           </Link>
         </div>
       </div>
+      {ubicacion.state?.aviso && <Aviso tipo="ok" titulo={ubicacion.state.aviso} />}
       <FormularioFiltros
         key={claveDeFiltros(parametros)}
         inicial={actuales}

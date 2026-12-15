@@ -45,6 +45,9 @@ function EstadoDelSistema() {
   )
 }
 
+// Código de barras del talón: adorno, no codifica nada.
+const BARRAS = [0, 4, 9, 12, 18, 21, 24, 30, 33, 39, 42, 47, 53, 56, 60, 66, 69, 75, 78, 83, 87, 92, 95, 100]
+
 export default function IniciarSesion() {
   useTitulo('Iniciar sesión')
   const { estado, aviso, salidaManual, iniciarSesion, descartarAviso } = useSesion()
@@ -59,9 +62,9 @@ export default function IniciarSesion() {
   const perchero = useRef(null)
   useEnfocarError(formulario, locales, error)
 
-  // Si la sesión venció se vuelve a donde se estaba; si se cerró a mano, el siguiente usuario entra a Productos.
+  // Si la sesión venció se vuelve a donde se estaba; si se cerró a mano, el siguiente usuario entra a Inicio.
   const [vieneDeSalidaManual] = useState(salidaManual) // se fija al abrir: iniciar sesión lo reinicia
-  const destino = vieneDeSalidaManual ? '/productos' : (ubicacion.state?.desde ?? '/productos')
+  const destino = vieneDeSalidaManual ? '/' : (ubicacion.state?.desde ?? '/')
   if (estado === 'activa') return <Navigate to={destino} replace />
 
   async function alEnviar(evento) {
@@ -80,7 +83,8 @@ export default function IniciarSesion() {
   const campos = { ...camposDeError(error), ...locales }
   return (
     <Perchero ref={perchero}>
-      <main className="colgante">
+      <main className={`colgante${error ? ' rechazo' : ''}`} aria-busy={enviando}>
+        <div className="respaldo" aria-hidden="true" />
         <svg className="cordon" viewBox="0 0 80 88" aria-hidden="true">
           <path d="M40 74C18 52 24 18 37 2M40 74C60 52 56 18 43 2" fill="none" stroke="#f3ead6" strokeWidth="3.2" strokeLinecap="round" />
           <circle cx="40" cy="74" r="11" fill="#22345f" stroke="#fff3cf" strokeWidth="5" />
@@ -128,11 +132,21 @@ export default function IniciarSesion() {
             </Campo>
             <button className="entra" type="submit" disabled={enviando}>
               {enviando ? 'Entrando…' : 'Iniciar sesión'}
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M4 12h15M13 6l6 6-6 6" />
-              </svg>
+              {!enviando && (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 12h15M13 6l6 6-6 6" />
+                </svg>
+              )}
             </button>
           </form>
+          <div className="talon">
+            <span>¿No puedes entrar? Avísale al administrador de la tienda.</span>
+            <svg viewBox="0 0 104 44" aria-hidden="true">
+              {BARRAS.map((x, i) => (
+                <path key={x} d={`M${x + 1} 0V44`} stroke="currentColor" strokeWidth={[2, 1, 3, 1.5][(i * 7) % 4]} />
+              ))}
+            </svg>
+          </div>
         </div>
       </main>
     </Perchero>

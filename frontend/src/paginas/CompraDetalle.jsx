@@ -3,6 +3,7 @@ import { compras } from '../api/servicios.js'
 import { Aviso } from '../componentes/Aviso.jsx'
 import { Cargando, ErrorCarga } from '../componentes/Estados.jsx'
 import Tabla from '../componentes/Tabla.jsx'
+import Encabezado from '../componentes/Encabezado.jsx'
 import { dinero, fechaHora } from '../utilidades/formato.js'
 import { useCargar, useTitulo } from '../utilidades/hooks.js'
 
@@ -18,15 +19,12 @@ export default function CompraDetalle() {
 
   return (
     <section className="pantalla" aria-labelledby="t-cd">
-      <p className="migas">
-        <Link to="/compras">Compras</Link> / Compra #{c.id}
-      </p>
+      <Encabezado id="t-cd" titulo={<>Compra #{c.id}</>} migas={<><Link to="/compras">Compras</Link> / Compra #{c.id}</>} />
       {ubicacion.state?.guardada && (
         <Aviso tipo="ok" titulo="Compra guardada">
           El stock ya aumentó con esta compra. Este es el total que calculó el sistema.
         </Aviso>
       )}
-      <h1 id="t-cd">Compra #{c.id}</h1>
       <div className="tarjeta">
         <dl className="lista-datos">
           <dt>Proveedor</dt>

@@ -2,6 +2,22 @@ import { useEffect, useImperativeHandle, useRef } from 'react'
 import { ANCHO, crearImagenes, ORDEN, P } from './prendasPerchero.js'
 import Marca from './Marca.jsx'
 
+// Copia de una prenda para la fila de atrás: más suave y oscura. Se prepara una vez; después solo se mueve la imagen.
+function alFondo({ gancho, img }, nombre) {
+  const lienzo = document.createElement('canvas')
+  lienzo.width = 270
+  lienzo.height = 360
+  const g = lienzo.getContext('2d')
+  g.filter = 'blur(1.6px)'
+  if (!P[nombre].libre) g.drawImage(gancho, 0, 0, 270, 360)
+  g.drawImage(img[nombre], 0, 0, 270, 360)
+  g.filter = 'none'
+  g.globalCompositeOperation = 'source-atop'
+  g.fillStyle = '#213463c4'
+  g.fillRect(0, 0, 270, 360)
+  return lienzo
+}
+
 // Pantalla de acceso: un perchero con ropa que se desliza y reacciona al mouse (adaptado de
 // propuesta-diseno/acceso-vivo.html). Es solo decoración: el formulario (`children`) funciona aunque el
 // lienzo no exista o falle. Se pausa con la pestaña oculta y queda quieto con "reducir movimiento".
@@ -10,9 +26,33 @@ import Marca from './Marca.jsx'
 export default function Perchero({ children, ref, cargarImagenes = crearImagenes }) {
   const cajaRef = useRef(null)
   const lienzoRef = useRef(null)
+  const hebraRef = useRef(null)
   const impulso = useRef(null)
 
   useImperativeHandle(ref, () => ({ impulsar: () => impulso.current?.() }), [])
+
+  // La hebra sale del lema y llega, con su aguja, a la etiqueta del formulario. Se mide porque depende del ancho.
+  useEffect(() => {
+    function tender() {
+      const svg = hebraRef.current
+      const colgante = svg?.closest('.acceso').querySelector('.colgante')
+      const texto = svg?.parentElement.querySelector('.lema-texto')
+      const r = svg?.getBoundingClientRect()
+      if (!colgante || !texto || !r.width) return // sin medidas (o en celular) no hay hebra
+      const fin = texto.getBoundingClientRect()
+      const x1 = fin.right - r.left + 18
+      const y1 = fin.top + fin.height / 2 - r.top + 2
+      const x2 = colgante.offsetLeft - 64 // offsetLeft no cambia mientras la etiqueta se balancea
+      // en pantallas muy altas la etiqueta queda más arriba que el lema: la aguja sube hasta ella
+      const y2 = Math.min(y1 - 58, colgante.offsetTop + colgante.offsetHeight - r.top - window.scrollY - 60)
+      svg.querySelector('path').setAttribute('d', `M${x1} ${y1}C${x1 + 130} ${y1 + 34} ${x2 - 150} ${y1 + 26} ${x2 - 70} ${y2 + 30}S${x2 - 20} ${y2 + 6} ${x2} ${y2}`)
+      svg.querySelector('g').setAttribute('transform', `translate(${x2 + 44} ${y2 - 12}) rotate(165)`)
+    }
+    tender()
+    document.fonts?.ready?.then(tender)
+    window.addEventListener('resize', tender)
+    return () => window.removeEventListener('resize', tender)
+  }, [])
 
   useEffect(() => {
     const caja = cajaRef.current
@@ -40,11 +80,28 @@ export default function Perchero({ children, ref, cargarImagenes = crearImagenes
     let largo = 0
     let items = []
     let imagenes = null
+    let fondo = null // las mismas prendas, suaves y oscuras, para la fila de atrás
+    let corrida = 0
+
+    function pintarFondo() {
+      if (!fondo || W <= 800) return
+      const escala = E * 0.6
+      const y = y0 + 34 * E
+      const paso = 172 * escala
+      g.fillStyle = '#7d5f22'
+      g.fillRect(0, y - 3, W, 5)
+      for (let i = 0; i < Math.ceil(W / paso) + 3; i++) {
+        const k = Math.floor(corrida / paso) + i
+        const x = i * paso - (corrida % paso) - paso * 0.5
+        g.drawImage(fondo[(k * 3) % ORDEN.length], x - 130 * escala, y - 12 * escala, 270 * escala, 360 * escala)
+      }
+    }
 
     function pintar() {
       if (!imagenes) return
       g.setTransform(D, 0, 0, D, 0, 0)
       g.clearRect(0, 0, W, H)
+      pintarFondo()
       g.fillStyle = '#0a102644'
       g.fillRect(0, y0 + 14, W, 9)
       for (const o of items) {
@@ -76,7 +133,7 @@ export default function Perchero({ children, ref, cargarImagenes = crearImagenes
       H = r.height
       D = Math.min(1.5, window.devicePixelRatio || 1)
       const cel = window.innerWidth <= 800
-      E = cel ? 0.62 : Math.min(1.42, H / 610)
+      E = cel ? 0.58 : Math.min(1.3, H / 640)
       const paso = 196 * E
       y0 = cel ? 70 : 118
       H = Math.min(H, y0 + 360 * E)
@@ -88,7 +145,7 @@ export default function Perchero({ children, ref, cargarImagenes = crearImagenes
       items = Array.from({ length: total }, (_, i) => {
         const n = ORDEN[i % ORDEN.length]
         const aqui = x
-        x += (((ANCHO[n] + ANCHO[ORDEN[(i + 1) % ORDEN.length]]) / 2) * 0.86) * E
+        x += (((ANCHO[n] + ANCHO[ORDEN[(i + 1) % ORDEN.length]]) / 2) * 0.9) * E
         return { n, x: aqui, a: quieto ? 0 : 9, v: 0, b: 0, w: 0, f: i * 1.7, k: 30 + ((i * 7) % 5) * 2.4 }
       })
       largo = x + 40 * E
@@ -104,6 +161,7 @@ export default function Perchero({ children, ref, cargarImagenes = crearImagenes
       const antes = vel
       vel += (-16 - vel) * dt * 1.5
       const ac = (vel - antes) / dt
+      corrida -= vel * 0.45 * dt // la fila de atrás va más lenta
       for (const o of items) {
         o.x += vel * dt
         if (o.x < -170 * E) o.x += largo
@@ -167,6 +225,7 @@ export default function Perchero({ children, ref, cargarImagenes = crearImagenes
     cargarImagenes()
       .then((cargadas) => {
         if (!vivo) return
+        fondo = ORDEN.map((n) => alFondo(cargadas, n))
         imagenes = cargadas
         armar()
         empezar()
@@ -195,9 +254,18 @@ export default function Perchero({ children, ref, cargarImagenes = crearImagenes
         </div>
         <canvas className="riel" ref={lienzoRef} aria-hidden="true" />
         <div className="piso" />
+        <svg className="hebra" ref={hebraRef} aria-hidden="true">
+          <path fill="none" stroke="#f2b632" strokeWidth="2.5" strokeDasharray="11 7" strokeLinecap="round" />
+          <g>
+            <path d="M0 0 46-3.2a3.2 3.2 0 0 1 0 6.4Z" fill="#e9eef8" />
+            <path d="M37 0h8" stroke="#22345f" strokeWidth="1.8" strokeLinecap="round" />
+          </g>
+        </svg>
         <div className="lema">
           <p className="t lema-titulo">Cada prenda en su lugar.</p>
-          <p>Inventario y ventas de la tienda.</p>
+          <p>
+            <span className="lema-texto">Inventario y ventas de la tienda.</span>
+          </p>
         </div>
       </section>
       {children}
