@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api import (
+    asistente,
     auth,
     categorias,
     compras,
@@ -44,6 +45,7 @@ def crear_app() -> FastAPI:
     app.include_router(ventas.router, prefix="/api")
     app.include_router(devoluciones.router, prefix="/api")
     app.include_router(reportes.router, prefix="/api")
+    app.include_router(asistente.router, prefix="/api")
     return app
 
 

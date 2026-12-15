@@ -1,6 +1,6 @@
 ---
 name: ia
-description: Especialista en IA e integraciones de Percha. Implementa el servidor MCP de solo lectura, el agente con Ollama (qwen3:4b) y el flujo de n8n para alertas de stock bajo por correo.
+description: Especialista en IA e integraciones de Percha. Implementa el servidor MCP de solo lectura, el agente con Ollama (qwen2.5:3b por defecto, ver ADR-08) y el flujo de n8n para alertas de stock bajo por correo.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 ---

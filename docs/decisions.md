@@ -44,3 +44,17 @@ Cada decisión indica su origen. Las marcadas **[Propuesta]** no estaban en lo e
 - **Contexto:** la propuesta inicial reembolsaba también las prendas dañadas y las sacaba del stock con un segundo movimiento.
 - **Decisión:** una prenda dañada no se acepta ni se reembolsa, porque pudo dañarla el cliente (RN-16).
 - **Consecuencias:** cada devolución genera un solo movimiento por artículo. El sistema no contempla devoluciones por defecto de fábrica.
+
+## ADR-07. Cliente MCP en el backend y dependencias del asistente
+
+- **Estado:** aceptada (issue #13).
+- **Contexto:** el agente debe usar el servidor MCP por stdio. Escribir a mano el protocolo JSON-RPC (inicio, lista de herramientas, errores, cierre del proceso) sería más código frágil que usar el SDK.
+- **Decisión:** el backend agrega `mcp>=2,<3` (el mismo SDK oficial que ya usa `mcp_server/`, con la versión fijada por `uv.lock`) como cliente, y pasa `httpx2` de dependencia de desarrollo a normal: `mcp` lo exige y el cliente de Ollama lo usa. Eso trae transitivamente `anyio`, `pydantic` y poco más; no se agregó ninguna librería de Ollama ni de agentes.
+- **Consecuencias:** el backend queda con 2 dependencias directas nuevas. El MCP se lanza como proceso hijo con la venv de `mcp_server/` (`python -m percha_mcp`); `mcp_server` lee por su cuenta el `.env` de la raíz (donde están `DATABASE_URL` y `JWT_SECRET`) pero los ignora y no los usa. Un solo uso simultáneo del agente.
+
+## ADR-08. Modelo por defecto del asistente: `qwen2.5:3b`
+
+- **Estado:** aceptada. Decisión de César, 15/12/2026.
+- **Contexto:** la laptop de la demo tiene 7,7 GB de RAM y solo CPU (i5-1235U). El diagrama original y `PROYECTO.md` nombran `qwen3:4b`. En la prueba real del issue #13, hecha por el orquestador con API, MCP y Ollama 0.40.22 reales y un límite de 300 s: el `qwen3:4b` instalado es la variante Thinking 2507, ignora `think: false`, razona en `content` (cierra con `</think>`) y genera 2 a 3 tokens por segundo; 3 de 4 preguntas útiles dieron 504 a los 300 s y la otra tardó 252 s. Con `qwen2.5:3b` las 4 respondieron bien, en 104, 35, 84 y 27 s. Con ambos modelos los dos ataques de prueba quedaron sin herramientas y con el stock intacto (en 12 y 11 s con `qwen2.5:3b`).
+- **Decisión:** el valor por defecto de `OLLAMA_MODELO` es `qwen2.5:3b`. `qwen3:4b` queda como alternativa, con la advertencia de la variante Thinking (lenta sin GPU, ignora `think: false`). Se mantienen `think: false` y la limpieza de `<think>`, que con `qwen2.5:3b` no dan error.
+- **Consecuencias:** menos memoria (2,2 frente a 3,2 GB según Ollama). Solo hubo una ronda de prueba con pocos datos, así que la calidad con datos reales y con más preguntas no está medida. `OLLAMA_MODELO` permite volver a `qwen3:4b` u otro modelo con soporte de herramientas sin cambiar código. `PROYECTO.md` y el diagrama original siguen nombrando `qwen3:4b`; esta decisión es la diferencia documentada.
