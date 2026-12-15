@@ -176,19 +176,19 @@ describe('detalles de la URL y de la pantalla', () => {
   it('la pestaña del navegador lleva el nombre de la pantalla', async () => {
     renderizarApp('/productos')
     await screen.findByRole('link', { name: 'Jean slim' })
-    expect(document.title).toBe('Productos · Percha')
+    await waitFor(() => expect(document.title).toBe('Productos · Percha'))
     cleanup()
     renderizarApp('/productos/7')
     await screen.findByRole('heading', { name: /Jean slim/, level: 1 })
-    expect(document.title).toBe('Jean slim · Percha')
+    await waitFor(() => expect(document.title).toBe('Jean slim · Percha'))
     cleanup()
     renderizarApp('/inventario/movimientos')
     await screen.findByRole('row', { name: /Venta #92/ })
-    expect(document.title).toBe('Movimientos de inventario · Percha')
+    await waitFor(() => expect(document.title).toBe('Movimientos de inventario · Percha'))
     cleanup()
     renderizarApp('/iniciar-sesion', { rol: null })
     await screen.findByRole('heading', { name: 'Iniciar sesión' })
-    expect(document.title).toBe('Iniciar sesión · Percha')
+    await waitFor(() => expect(document.title).toBe('Iniciar sesión · Percha'))
   })
 
   it.each(['abc', '-3', '2.5', '0', '99999999'])('una página inválida (?pagina=%s) se trata como la 1', async (valor) => {

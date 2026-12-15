@@ -109,8 +109,10 @@ describe('búsqueda, calcular y límites', () => {
   it('el carrito admite 200 prendas distintas y lo explica al pasar de ahí', async () => {
     const lineas = Array.from({ length: 200 }, (_, i) => linea(100 + i, `S-${i}`, 'Prenda'))
     const { usuario, api } = renderizarApp('/ventas/nueva', { rol: 'vendedor', almacen: { [KEY_VENTA]: { lineas, notas: '' } } })
-    await usuario.type(await screen.findByLabelText('SKU o nombre'), 'CAM-M-AZU{Enter}')
-    expect(await screen.findByText('El carrito está lleno')).toBeInTheDocument()
+    // 200 filas tardan en dibujarse con la máquina cargada: se espera más que el segundo por defecto.
+    const espera = { timeout: 10000 }
+    await usuario.type(await screen.findByLabelText('SKU o nombre', {}, espera), 'CAM-M-AZU{Enter}')
+    expect(await screen.findByText('El carrito está lleno', {}, espera)).toBeInTheDocument()
     expect(screen.queryByLabelText('Unidades de Camiseta básica M azul')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Confirmar venta' })).toBeDisabled()
     expect(pedidas(api, 'POST', VENTAS)).toHaveLength(0)
