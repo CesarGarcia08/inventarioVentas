@@ -13,6 +13,7 @@ export function instalarFetchFalso(api = crearApiFalsa()) {
       cuerpo: opciones.body ? JSON.parse(opciones.body) : undefined,
       token,
     })
+    if (resultado.demoraMs) await new Promise((r) => setTimeout(r, resultado.demoraMs))
     if (resultado === 'caida') throw new TypeError('Failed to fetch')
     return { ok: resultado.estado >= 200 && resultado.estado < 300, status: resultado.estado, json: async () => resultado.cuerpo }
   })

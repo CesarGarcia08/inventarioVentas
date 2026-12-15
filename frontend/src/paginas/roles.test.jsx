@@ -3,22 +3,21 @@ import { describe, expect, it } from 'vitest'
 import { crearApiFalsa } from '../../e2e/apiFalsa.js'
 import { renderizarApp } from '../pruebas/ayudas.jsx'
 
-const RUTAS_ADMIN = ['/categorias', '/proveedores', '/proveedores/nuevo', '/compras', '/compras/nueva', '/inventario/ajustes', '/inventario/movimientos', '/productos/nuevo', '/productos/7/editar', '/productos/7/variantes/nueva', '/variantes/15/editar']
+const RUTAS_ADMIN = ['/promociones/nueva', '/promociones/4/editar', '/categorias', '/proveedores', '/proveedores/nuevo', '/compras', '/compras/nueva', '/inventario/ajustes', '/inventario/movimientos', '/productos/nuevo', '/productos/7/editar', '/productos/7/variantes/nueva', '/variantes/15/editar']
 
 describe('roles', () => {
   it('el administrador ve su menú completo y las opciones aún no hechas como texto, no como enlaces', async () => {
     renderizarApp('/productos')
     const menu = await screen.findByRole('navigation', { name: 'Menú principal' })
     const enlaces = within(menu).getAllByRole('link').map((a) => a.textContent)
-    expect(enlaces).toEqual(['Productos', 'Categorías', 'Proveedores', 'Compras', 'Ajustar inventario', 'Movimientos'])
+    expect(enlaces).toEqual(['Productos', 'Categorías', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones', 'Proveedores', 'Compras', 'Ajustar inventario', 'Movimientos'])
     expect(screen.queryByText('Más adelante')).not.toBeInTheDocument()
-    expect(within(menu).queryByText(/Ventas|Devoluciones|Promociones/)).not.toBeInTheDocument()
   })
 
-  it('el vendedor solo ve Productos en el menú', async () => {
+  it('el vendedor ve Productos, Ventas, Devoluciones y Promociones, y nada de administración', async () => {
     renderizarApp('/productos', { rol: 'vendedor' })
     const menu = await screen.findByRole('navigation', { name: 'Menú principal' })
-    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Productos'])
+    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Productos', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones'])
     expect(screen.getByText('Luis Mora')).toBeInTheDocument()
     expect(screen.getByText('Vendedor')).toBeInTheDocument()
   })

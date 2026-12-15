@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useSesion } from '../sesion/SesionContext.jsx'
 import { mayuscula } from '../utilidades/formato.js'
 import LimiteErrores from './LimiteErrores.jsx'
@@ -11,15 +11,25 @@ const ICONOS = {
   '/categorias': 'M4 5h6v6H4ZM14 5h6v6h-6ZM4 15h6v5H4ZM14 15h6v5h-6Z',
   '/proveedores': 'M3 7h11v10H3ZM14 10h4l3 3v4h-7M7 19h.01M17 19h.01',
   '/compras': 'M5 8h14l-1 12H6ZM9 8a3 3 0 0 1 6 0',
+  '/ventas/nueva': 'M4 5h2l2 10h9l2-7H7M10 19h.01M17 19h.01',
+  '/ventas': 'M6 3h12v18l-3-2-3 2-3-2-3 2ZM9 8h6M9 12h6',
+  '/devoluciones': 'M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3',
+  '/promociones': 'M4 12 12 4h8v8l-8 8ZM15.5 8.5h.01',
   '/inventario/ajustes': 'M5 4v16M12 4v16M19 4v16M3 9h4M10 15h4M17 8h4',
   '/inventario/movimientos': 'M4 8h14l-3-3M20 16H6l3 3',
 }
+// Ventas, devoluciones y promociones las usan los dos roles; el vendedor ve las promociones vigentes, sin editarlas.
+const GRUPO_VENTAS = {
+  titulo: 'Ventas',
+  enlaces: [['/ventas/nueva', 'Nueva venta'], ['/ventas', 'Ventas'], ['/devoluciones', 'Devoluciones'], ['/promociones', 'Promociones']],
+}
 const MENU_ADMINISTRADOR = [
   { titulo: 'Catálogo', enlaces: [['/productos', 'Productos'], ['/categorias', 'Categorías']] },
+  GRUPO_VENTAS,
   { titulo: 'Abastecimiento', enlaces: [['/proveedores', 'Proveedores'], ['/compras', 'Compras']] },
   { titulo: 'Inventario', enlaces: [['/inventario/ajustes', 'Ajustar inventario'], ['/inventario/movimientos', 'Movimientos']] },
 ]
-const MENU_VENDEDOR = [{ titulo: 'Catálogo', enlaces: [['/productos', 'Productos']] }]
+const MENU_VENDEDOR = [{ titulo: 'Catálogo', enlaces: [['/productos', 'Productos']] }, GRUPO_VENTAS]
 
 export default function Layout() {
   const { usuario, esAdministrador, cerrarSesion } = useSesion()
@@ -79,16 +89,34 @@ export default function Layout() {
               <div key={grupo.titulo} className="grupo">
                 <h2 className="solo-lector">{grupo.titulo}</h2>
                 <ul>
-                  {grupo.enlaces.map(([ruta, texto]) => (
-                    <li key={ruta}>
-                      <NavLink to={ruta} end={ruta === '/inventario/ajustes'}>
+                  {grupo.enlaces.map(([ruta, texto]) => {
+                    const icono = (
+                      <>
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                           <path d={ICONOS[ruta]} />
                         </svg>
                         {texto}
-                      </NavLink>
-                    </li>
-                  ))}
+                      </>
+                    )
+                    // "Ventas" cubre el detalle y la devolución, pero no "Nueva venta", que tiene su propio enlace.
+                    if (ruta === '/ventas') {
+                      const activo = ubicacion.pathname.startsWith('/ventas') && ubicacion.pathname !== '/ventas/nueva'
+                      return (
+                        <li key={ruta}>
+                          <Link to={ruta} aria-current={activo ? 'page' : undefined}>
+                            {icono}
+                          </Link>
+                        </li>
+                      )
+                    }
+                    return (
+                      <li key={ruta}>
+                        <NavLink to={ruta} end={ruta === '/inventario/ajustes' || ruta === '/ventas/nueva'}>
+                          {icono}
+                        </NavLink>
+                      </li>
+                    )
+                  })}
                 </ul>
               </div>
             ))}
