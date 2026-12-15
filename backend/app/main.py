@@ -5,6 +5,7 @@ from fastapi import FastAPI
 
 from app.api import (
     alertas,
+    asistente,
     auth,
     categorias,
     compras,
@@ -50,6 +51,7 @@ def crear_app() -> FastAPI:
     app.include_router(devoluciones.router, prefix="/api")
     app.include_router(reportes.router, prefix="/api")
     app.include_router(alertas.router, prefix="/api")
+    app.include_router(asistente.router, prefix="/api")
     return app
 
 
