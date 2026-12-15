@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boceto del issue #14 de Percha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<style>
+/* ===== Variables de diseño (se reutilizarán en React) ===== */
+:root {
+  --color-fondo: #f2f4f1;
+  --color-superficie: #ffffff;
+  --color-tinta: #1b2530;
+  --color-texto-suave: #4a5866;
+  --color-linea: #ccd3d8;
+  --color-linea-fuerte: #1b2530;
+  --color-encabezado-tabla: #e9edeb;
+  --color-acento: #0a6a5c;
+  --color-acento-oscuro: #07524a;
+  --color-acento-suave: #e0eeeb;
+  --color-peligro: #a3201a;
+  --color-peligro-suave: #fdecea;
+  --color-aviso: #7a4a00;
+  --color-aviso-suave: #fff1cf;
+  --color-exito-suave: #e0eeeb;
+
+  --fuente: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fuente-numeros: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+  --texto-xs: 0.8125rem;
+  --texto-sm: 0.9375rem;
+  --texto-base: 1rem;
+  --texto-lg: 1.125rem;
+  --texto-xl: 1.5rem;
+  --texto-2xl: 1.875rem;
+
+  --espacio-1: 0.25rem;
+  --espacio-2: 0.5rem;
+  --espacio-3: 0.75rem;
+  --espacio-4: 1rem;
+  --espacio-5: 1.5rem;
+  --espacio-6: 2rem;
+  --espacio-7: 3rem;
+
+  --radio-sm: 3px;
+  --radio: 6px;
+  --alto-control: 2.75rem;
+  --ancho-menu: 15rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--fuente);
+  font-size: var(--texto-base);
+  line-height: 1.5;
+  color: var(--color-tinta);
+  background: var(--color-fondo);
+  overflow-x: hidden;
+}
+h1, h2, h3 { line-height: 1.2; margin: 0; }
+h1 { font-size: var(--texto-xl); }
+h2 { font-size: var(--texto-lg); }
+p { margin: 0; }
+a { color: var(--color-acento); text-underline-offset: 3px; }
+a:hover { color: var(--color-acento-oscuro); }
+:focus-visible { outline: 3px solid var(--color-acento); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ===== Barra del boceto (no es parte de la app) ===== */
+.boceto {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-4);
+  padding: var(--espacio-2) var(--espacio-4);
+  background: #fbd45a; color: #1a1300;
+  border-bottom: 3px dashed #1a1300;
+  font-size: var(--texto-sm);
+}
+.boceto-sello { background: #1a1300; color: #fbd45a; padding: 2px 10px; letter-spacing: 0.12em; font-size: var(--texto-sm); }
+.boceto label { display: inline-flex; align-items: center; gap: var(--espacio-2); font-weight: 600; }
+.boceto select { min-height: 2.25rem; font: inherit; max-width: 22rem; padding: 0 var(--espacio-2); border: 1px solid #1a1300; background: #fff; color: #1a1300; border-radius: var(--radio-sm); }
+.boceto-rol { display: inline-flex; border: 1px solid #1a1300; border-radius: var(--radio-sm); overflow: hidden; }
+.boceto-rol button { font: inherit; min-height: 2.25rem; padding: 0 var(--espacio-3); border: 0; background: #fff; color: #1a1300; cursor: pointer; }
+.boceto-rol button + button { border-left: 1px solid #1a1300; }
+.boceto-rol button[aria-pressed="true"] { background: #1a1300; color: #fbd45a; font-weight: 700; }
+.boceto :focus-visible { outline-color: #1a1300; }
+.boceto-nota { margin-left: auto; }
+
+/* ===== Estructura de la app ===== */
+.app { display: grid; grid-template-columns: var(--ancho-menu) minmax(0, 1fr); min-height: calc(100vh - 3.7rem); }
+.menu { background: var(--color-superficie); border-right: 1px solid var(--color-linea); padding: var(--espacio-4) 0; }
+.marca { display: flex; align-items: center; gap: var(--espacio-2); padding: 0 var(--espacio-4) var(--espacio-4); font-size: var(--texto-xl); font-weight: 800; letter-spacing: -0.01em; color: var(--color-tinta); }
+.marca svg { width: 2rem; height: 2rem; color: var(--color-acento); flex: none; }
+.menu h2 { font-size: var(--texto-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-texto-suave); padding: var(--espacio-4) var(--espacio-4) var(--espacio-1); }
+.menu ul { list-style: none; margin: 0; padding: 0; }
+.menu a, .menu .desactivado { display: flex; align-items: center; justify-content: space-between; gap: var(--espacio-2); min-height: var(--alto-control); padding: 0 var(--espacio-4); text-decoration: none; color: var(--color-tinta); border-left: 4px solid transparent; font-weight: 500; }
+.menu a:hover { background: var(--color-fondo); }
+.menu a[aria-current="page"] { border-left-color: var(--color-acento); background: var(--color-acento-suave); font-weight: 700; }
+.menu .desactivado { color: var(--color-texto-suave); cursor: not-allowed; }
+.menu .pronto { font-size: var(--texto-xs); border: 1px solid var(--color-linea); padding: 0 6px; border-radius: var(--radio-sm); white-space: nowrap; }
+.principal { min-width: 0; display: flex; flex-direction: column; }
+.barra-usuario { display: flex; justify-content: flex-end; align-items: center; gap: var(--espacio-4); padding: var(--espacio-2) var(--espacio-5); background: var(--color-superficie); border-bottom: 1px solid var(--color-linea); font-size: var(--texto-sm); flex-wrap: wrap; }
+.barra-usuario strong { font-weight: 700; }
+.contenido { padding: var(--espacio-5); max-width: 78rem; width: 100%; }
+.pantalla > * + * { margin-top: var(--espacio-4); }
+.cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-3); }
+.cabecera .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+.migas { font-size: var(--texto-sm); color: var(--color-texto-suave); }
+.migas a { color: var(--color-texto-suave); }
+.ayuda { color: var(--color-texto-suave); font-size: var(--texto-sm); }
+
+/* ===== Controles ===== */
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--alto-control); padding: 0 var(--espacio-4); font: inherit; font-weight: 700; border-radius: var(--radio); border: 2px solid var(--color-acento); background: var(--color-acento); color: #fff; text-decoration: none; cursor: pointer; text-align: center; }
+.btn:hover { background: var(--color-acento-oscuro); border-color: var(--color-acento-oscuro); color: #fff; }
+.btn-sec { background: var(--color-superficie); color: var(--color-tinta); border-color: var(--color-tinta); }
+.btn-sec:hover { background: var(--color-fondo); color: var(--color-tinta); border-color: var(--color-tinta); }
+.btn-peligro { background: var(--color-superficie); color: var(--color-peligro); border-color: var(--color-peligro); }
+.btn-peligro:hover { background: var(--color-peligro-suave); color: var(--color-peligro); border-color: var(--color-peligro); }
+.btn-chico { min-height: 2.25rem; padding: 0 var(--espacio-3); font-size: var(--texto-sm); }
+.btn[disabled], .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.campo { display: flex; flex-direction: column; gap: var(--espacio-1); min-width: 0; }
+.campo label, .campo .etiqueta, legend { font-weight: 700; font-size: var(--texto-sm); }
+.campo .ayuda { margin: 0; }
+input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="number"], input[type="date"], input[type="tel"], select, textarea {
+  font: inherit; color: var(--color-tinta); background: #fff; width: 100%;
+  min-height: var(--alto-control); padding: 0 var(--espacio-3);
+  border: 1.5px solid #5d6b78; border-radius: var(--radio);
+}
+textarea { padding: var(--espacio-2) var(--espacio-3); min-height: 5.5rem; resize: vertical; }
+input[aria-invalid="true"], .campo.con-error select { border: 2px solid var(--color-peligro); background: #fffafa; }
+.error-campo { color: var(--color-peligro); font-weight: 600; font-size: var(--texto-sm); }
+.requerido { color: var(--color-peligro); }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.tarjeta { background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); padding: var(--espacio-4); }
+.tarjeta > * + * { margin-top: var(--espacio-3); }
+.filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--espacio-3); align-items: end; }
+.filtros .botones { display: flex; gap: var(--espacio-2); flex-wrap: wrap; }
+.filtros-fila .botones { grid-column: 1 / -1; }
+.filtros-fila { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.rejilla-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espacio-4); }
+.formulario { max-width: 42rem; }
+.formulario > * + * { margin-top: var(--espacio-4); }
+.formulario .botones { display: flex; gap: var(--espacio-3); flex-wrap: wrap; padding-top: var(--espacio-2); }
+.dinero-campo { position: relative; }
+.dinero-campo span { position: absolute; left: var(--espacio-3); top: 50%; transform: translateY(-50%); color: var(--color-texto-suave); font-weight: 700; }
+.dinero-campo input { padding-left: 2.75rem; }
+
+/* ===== Avisos ===== */
+.aviso { padding: var(--espacio-3) var(--espacio-4); border: 1.5px solid; border-radius: var(--radio); border-left-width: 6px; }
+.aviso strong { display: block; }
+.aviso-error { background: var(--color-peligro-suave); border-color: var(--color-peligro); }
+.aviso-error strong { color: var(--color-peligro); }
+.aviso-info { background: var(--color-aviso-suave); border-color: #b27a0c; }
+.aviso-ok { background: var(--color-exito-suave); border-color: var(--color-acento); }
+.aviso .botones { margin-top: var(--espacio-3); display: flex; gap: var(--espacio-2); flex-wrap: wrap; }
+
+/* ===== Tablas ===== */
+.tabla-wrap { overflow-x: auto; background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); }
+.tabla-wrap:focus-visible { outline-offset: -3px; }
+table { border-collapse: collapse; width: 100%; font-size: var(--texto-base); }
+caption { text-align: left; padding: var(--espacio-3) var(--espacio-4); font-weight: 700; border-bottom: 1px solid var(--color-linea); }
+caption .ayuda { font-weight: 400; }
+th, td { padding: var(--espacio-3) var(--espacio-4); text-align: left; vertical-align: middle; border-bottom: 1px solid var(--color-linea); white-space: nowrap; }
+thead th { background: var(--color-encabezado-tabla); font-size: var(--texto-sm); border-bottom: 2px solid var(--color-linea-fuerte); }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+tbody th { font-weight: 700; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.sku, .sku { font-family: var(--fuente-numeros); font-size: var(--texto-sm); font-weight: 600; }
+td.libre { white-space: normal; min-width: 14rem; }
+td.acciones { display: table-cell; }
+td.acciones a { margin-right: var(--espacio-3); }
+.inactivo { color: var(--color-texto-suave); }
+.etiqueta-estado { display: inline-block; font-size: var(--texto-xs); font-weight: 700; padding: 1px 7px; border: 1.5px solid var(--color-tinta); border-radius: var(--radio-sm); background: #fff; }
+.etiqueta-estado.bajo { border-color: var(--color-aviso); background: var(--color-aviso-suave); color: var(--color-aviso); }
+.etiqueta-estado.agotado { border-color: var(--color-peligro); background: var(--color-peligro-suave); color: var(--color-peligro); }
+.etiqueta-estado.ok { border-color: var(--color-linea); color: var(--color-texto-suave); font-weight: 600; }
+.paginacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-3); font-size: var(--texto-sm); }
+.paginacion ul { list-style: none; display: flex; gap: var(--espacio-1); margin: 0; padding: 0; flex-wrap: wrap; }
+.paginacion a, .paginacion span.pag { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; min-height: 2.5rem; padding: 0 var(--espacio-3); border: 1.5px solid var(--color-tinta); border-radius: var(--radio); background: #fff; color: var(--color-tinta); text-decoration: none; font-weight: 600; }
+.paginacion a[aria-current="page"] { background: var(--color-tinta); color: #fff; }
+.paginacion span.pag { border-color: var(--color-linea); color: var(--color-texto-suave); }
+.datos { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--espacio-2) var(--espacio-5); margin: 0; }
+.datos dt { color: var(--color-texto-suave); font-weight: 600; font-size: var(--texto-sm); }
+.datos dd { margin: 0; font-weight: 600; }
+.precio { font-variant-numeric: tabular-nums; font-weight: 700; }
+.leyenda { font-size: var(--texto-sm); color: var(--color-texto-suave); }
+
+/* ===== Estados ===== */
+.estado-panel { background: var(--color-superficie); border: 1.5px dashed #7a8794; border-radius: var(--radio); padding: var(--espacio-7) var(--espacio-5); text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--espacio-3); }
+.estado-panel svg { width: 3.5rem; height: 3.5rem; color: var(--color-texto-suave); }
+.estado-panel p { max-width: 34rem; color: var(--color-texto-suave); }
+.estado-panel .botones { display: flex; gap: var(--espacio-2); flex-wrap: wrap; justify-content: center; }
+.esqueleto { display: block; height: 1rem; border-radius: var(--radio-sm); background: #d9dfe3; }
+
+/* ===== Inicio de sesión ===== */
+.entrada { min-height: calc(100vh - 3.7rem); display: grid; place-items: center; padding: var(--espacio-5); }
+.entrada-caja { width: 100%; max-width: 26rem; background: var(--color-superficie); border: 1px solid var(--color-linea); border-top: 6px solid var(--color-acento); border-radius: var(--radio); padding: var(--espacio-6) var(--espacio-5); }
+.entrada-caja > * + * { margin-top: var(--espacio-4); }
+.entrada-caja .marca { padding: 0; font-size: var(--texto-2xl); }
+.entrada-caja .marca svg { width: 2.5rem; height: 2.5rem; }
+
+/* ===== Pantallas pequeñas ===== */
+@media (max-width: 860px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .menu { border-right: 0; border-bottom: 1px solid var(--color-linea); padding: var(--espacio-2) 0 0; }
+  .marca { padding-bottom: var(--espacio-2); }
+  .menu h2 { display: none; }
+  .menu nav { display: flex; overflow-x: auto; }
+  .menu nav > div { display: contents; }
+  .menu ul { display: flex; }
+  .menu a, .menu .desactivado { border-left: 0; border-bottom: 4px solid transparent; white-space: nowrap; }
+  .menu a[aria-current="page"] { border-left-color: transparent; border-bottom-color: var(--color-acento); }
+  .contenido { padding: var(--espacio-4); }
+  .barra-usuario { justify-content: space-between; padding: var(--espacio-2) var(--espacio-4); }
+  .rejilla-2 { grid-template-columns: minmax(0, 1fr); }
+  .boceto-nota { display: none; }
+  .datos { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .datos dd { margin-bottom: var(--espacio-2); }
+  h1 { font-size: 1.3rem; }
+}
+
+/* ===== Dirección visual v2: mezclilla y pespunte =====
+   Índigo de mezclilla para el marco de la app y pespunte mostaza (el hilo de los jeans)
+   solo sobre el índigo. El área de trabajo queda blanca y tranquila. */
+:root {
+  --color-fondo: #edf0f4;
+  --color-superficie: #ffffff;
+  --color-tinta: #1a2033;
+  --color-texto-suave: #4f5a70;
+  --color-linea: #d3d9e2;
+  --color-linea-fuerte: #1e2a4a;
+  --color-encabezado-tabla: #f4f6f9;
+  --color-acento: #1e2a4a;
+  --color-acento-oscuro: #121a31;
+  --color-acento-suave: #e4e9f3;
+  --color-enlace: #2b4386;
+  --color-indigo: #1e2a4a;
+  --color-hilo: #d9a23a;
+  --color-sobre-indigo: #f2f4f9;
+  --color-sobre-indigo-suave: #b4bdd1;
+  --color-peligro: #b42318;
+  --color-peligro-suave: #fdeceb;
+  --color-aviso: #8a4b00;
+  --color-aviso-suave: #fdf0d5;
+  --color-exito-suave: #e4e9f3;
+  --fuente: "Archivo", system-ui, "Segoe UI", sans-serif;
+  --fuente-numeros: var(--fuente);
+  --radio: 4px;
+  --radio-sm: 2px;
+  --sarga: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.045) 0 2px, transparent 2px 6px);
+}
+body { font-variation-settings: "wdth" 100; }
+h1, h2, h3, thead th, .marca, .btn, legend {
+  font-stretch: 78%; font-variation-settings: "wdth" 78;
+}
+h1 { font-size: 1.875rem; font-weight: 750; letter-spacing: -0.005em; }
+h2 { font-size: 1.25rem; font-weight: 700; }
+a { color: var(--color-enlace); }
+a:hover { color: var(--color-acento-oscuro); }
+:focus-visible { outline-color: var(--color-enlace); }
+td.sku, .sku { font-weight: 600; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+caption .ayuda { display: block; font-weight: 400; margin-top: 2px; }
+thead th { font-size: var(--texto-sm); font-weight: 650; color: var(--color-texto-suave); background: var(--color-encabezado-tabla); border-bottom: 1.5px solid var(--color-linea-fuerte); }
+.btn { font-size: 1.0625rem; letter-spacing: 0.01em; }
+.btn-sec { border-color: var(--color-indigo); color: var(--color-indigo); }
+.btn-sec:hover { color: var(--color-indigo); border-color: var(--color-indigo); }
+input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="number"], input[type="date"], input[type="tel"], select, textarea { border: 1.5px solid #6b7690; }
+.etiqueta-estado { border-radius: 999px; padding: 1px 10px 1px 8px; }
+.etiqueta-estado::before { content: ""; display: inline-block; width: 0.45em; height: 0.45em; margin-right: 0.4em; border-radius: 50%; border: 1.5px solid currentColor; vertical-align: 0.1em; }
+.barra-usuario { border-bottom-color: var(--color-linea); }
+.quien { display: inline-flex; flex-direction: column; line-height: 1.2; text-align: right; }
+.quien span { color: var(--color-texto-suave); font-size: var(--texto-xs); }
+
+/* Marco de mezclilla: menú lateral */
+.menu {
+  position: relative; background-color: var(--color-indigo); background-image: var(--sarga);
+  border-right: 0; color: var(--color-sobre-indigo);
+}
+.menu::after {
+  content: ""; position: absolute; top: 0; bottom: 0; right: 7px;
+  border-right: 2px dashed var(--color-hilo); opacity: 0.85; pointer-events: none;
+}
+.menu .marca { color: #fff; font-weight: 800; font-size: 1.75rem; }
+.menu .marca svg { color: var(--color-hilo); }
+.menu h2 {
+  text-transform: none; letter-spacing: 0; font-size: var(--texto-sm); font-weight: 600;
+  color: var(--color-sobre-indigo-suave); padding-top: var(--espacio-5);
+}
+.menu a { color: var(--color-sobre-indigo); }
+.menu a:hover { background: rgb(255 255 255 / 0.07); color: #fff; }
+.menu a[aria-current="page"] {
+  background: rgb(255 255 255 / 0.11); border-left-color: var(--color-hilo); color: #fff;
+}
+.menu .desactivado { color: #95a0b8; }
+.menu .pronto { border-color: rgb(255 255 255 / 0.28); color: var(--color-sobre-indigo-suave); border-radius: 999px; padding: 0 8px; }
+.menu :focus-visible { outline-color: var(--color-hilo); outline-offset: -3px; }
+.menu a, .menu .desactivado { padding-right: 1.6rem; }
+.menu .pronto { display: none; } /* «Más adelante» ya lo dice */
+.menu nav { scrollbar-color: var(--color-sobre-indigo-suave) transparent; }
+
+/* Inicio de sesión: una etiqueta cosida sobre la mezclilla */
+.entrada { background-color: var(--color-indigo); background-image: var(--sarga); }
+.entrada-caja {
+  position: relative; border: 0; border-top: 0; border-radius: var(--radio);
+  padding: var(--espacio-7) var(--espacio-6) var(--espacio-6);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.25), 0 18px 40px -18px rgb(0 0 0 / 0.55);
+}
+.entrada-caja::before {
+  content: ""; position: absolute; inset: 9px; border: 2px dashed var(--color-hilo);
+  border-radius: 2px; pointer-events: none;
+}
+.entrada-caja .marca { font-size: 2.5rem; font-weight: 800; }
+.entrada-caja .marca svg { color: var(--color-indigo); }
+.entrada-caja h1 { font-size: 1.5rem; }
+
+@media (max-width: 860px) {
+  .menu::after { top: auto; left: 0; right: 0; bottom: 5px; border-right: 0; border-bottom: 2px dashed var(--color-hilo); }
+  .menu a[aria-current="page"] { border-bottom-color: var(--color-hilo); }
+  .menu { padding-bottom: var(--espacio-3); }
+  .entrada-caja { padding: var(--espacio-6) var(--espacio-5) var(--espacio-5); }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* ===== Control del rol y de las variantes del boceto ===== */
+body[data-rol="administrador"] .solo-vendedor { display: none !important; }
+body[data-rol="vendedor"] .solo-admin { display: none !important; }
+</style>
+</head>
+<body data-rol="administrador">
+
+<header class="boceto" aria-label="Controles del boceto (no forman parte de la aplicación)">
+  <strong class="boceto-sello">BOCETO</strong>
+  <label>Pantalla
+    <select id="b-pantalla">
+      <optgroup label="Sesión">
+        <option value="login">Inicio de sesión</option>
+        <option value="login-error">Inicio de sesión con error</option>
+      </optgroup>
+      <optgroup label="Catálogo">
+        <option value="productos-admin">Productos (administrador)</option>
+        <option value="productos-vendedor">Productos (vendedor)</option>
+        <option value="producto-admin">Detalle de producto (administrador)</option>
+        <option value="producto-vendedor">Detalle de producto (vendedor)</option>
+        <option value="producto-nuevo">Nuevo producto</option>
+        <option value="producto-nuevo-error">Nuevo producto con error</option>
+        <option value="producto-editar">Editar producto</option>
+        <option value="categorias">Categorías</option>
+        <option value="categorias-error">Categorías con error</option>
+        <option value="variante-nueva">Nueva variante</option>
+        <option value="variante-nueva-error">Nueva variante con error</option>
+        <option value="variante-editar">Editar variante</option>
+      </optgroup>
+      <optgroup label="Proveedores y compras">
+        <option value="proveedores">Proveedores</option>
+        <option value="proveedor-nuevo">Nuevo proveedor</option>
+        <option value="proveedor-editar">Editar proveedor</option>
+        <option value="compras">Compras</option>
+        <option value="compra-nueva">Nueva compra</option>
+        <option value="compra-guardada">Compra recién guardada</option>
+        <option value="compra-detalle">Detalle de compra</option>
+      </optgroup>
+      <optgroup label="Inventario">
+        <option value="ajuste">Ajustar inventario</option>
+        <option value="ajuste-conteo">Conteo físico con error</option>
+        <option value="movimientos">Movimientos</option>
+      </optgroup>
+      <optgroup label="Estados generales">
+        <option value="vacio-admin">Vacío (administrador)</option>
+        <option value="vacio-vendedor">Vacío (vendedor)</option>
+        <option value="cargando-admin">Cargando (administrador)</option>
+        <option value="cargando-vendedor">Cargando (vendedor)</option>
+        <option value="api-no-disponible-admin">API no disponible (administrador)</option>
+        <option value="api-no-disponible-vendedor">API no disponible (vendedor)</option>
+      </optgroup>
+    </select>
+  </label>
+  <div class="boceto-rol" role="group" aria-label="Rol que se simula">
+    <button type="button" id="b-admin" aria-pressed="true">Administrador</button>
+    <button type="button" id="b-vendedor" aria-pressed="false">Vendedor</button>
+  </div>
+  <span class="boceto-nota">Maqueta del issue #14: los datos son inventados y nada se guarda.</span>
+</header>
+
+<!-- ============ INICIO DE SESIÓN ============ -->
+<div id="vista-login" class="entrada" hidden>
+  <main class="entrada-caja">
+    <div class="marca">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 17v-2.2c0-1.4 1.2-2.3 2.5-3.2a3.6 3.6 0 1 0-5.7-3"/><path d="M16 17 3.5 25.5h25z"/></svg>
+      Percha
+    </div>
+    <div>
+      <h1>Iniciar sesión</h1>
+      <p class="ayuda">Inventario y ventas de la tienda.</p>
+    </div>
+    <div class="aviso aviso-error" role="alert" data-only="error">
+      <strong>No se pudo iniciar sesión</strong>
+      Correo o contraseña incorrectos. Revisa que el correo esté bien escrito y vuelve a escribir la contraseña.
+    </div>
+    <form class="formulario" data-go="productos">
+      <div class="campo">
+        <label for="l-correo">Correo electrónico</label>
+        <input id="l-correo" type="email" autocomplete="username" data-val-error="admin@percha.test">
+      </div>
+      <div class="campo">
+        <label for="l-clave">Contraseña</label>
+        <input id="l-clave" type="password" autocomplete="current-password">
+      </div>
+      <div class="botones"><button class="btn" type="submit" style="width:100%">Iniciar sesión</button></div>
+    </form>
+  </main>
+</div>
+
+<!-- ============ APLICACIÓN ============ -->
+<div id="vista-app" class="app" hidden>
+  <aside class="menu">
+    <div class="marca">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 17v-2.2c0-1.4 1.2-2.3 2.5-3.2a3.6 3.6 0 1 0-5.7-3"/><path d="M16 17 3.5 25.5h25z"/></svg>
+      Percha
+    </div>
+    <nav aria-label="Menú principal">
+      <div class="solo-admin">
+        <h2>Catálogo</h2>
+        <ul>
+          <li><a href="#productos" data-for="productos producto producto-form variante-form vacio">Productos</a></li>
+          <li><a href="#categorias" data-for="categorias">Categorías</a></li>
+        </ul>
+        <h2>Abastecimiento</h2>
+        <ul>
+          <li><a href="#proveedores" data-for="proveedores proveedor-form">Proveedores</a></li>
+          <li><a href="#compras" data-for="compras compra-nueva compra-detalle">Compras</a></li>
+        </ul>
+        <h2>Inventario</h2>
+        <ul>
+          <li><a href="#ajuste" data-for="ajuste">Ajustar inventario</a></li>
+          <li><a href="#movimientos" data-for="movimientos">Movimientos</a></li>
+        </ul>
+        <h2>Más adelante</h2>
+        <ul>
+          <li><span class="desactivado" aria-disabled="true">Ventas <span class="pronto">próximamente</span></span></li>
+          <li><span class="desactivado" aria-disabled="true">Devoluciones <span class="pronto">próximamente</span></span></li>
+          <li><span class="desactivado" aria-disabled="true">Promociones <span class="pronto">próximamente</span></span></li>
+          <li><span class="desactivado" aria-disabled="true">Reportes <span class="pronto">próximamente</span></span></li>
+          <li><span class="desactivado" aria-disabled="true">Asistente <span class="pronto">próximamente</span></span></li>
+        </ul>
+      </div>
+      <div class="solo-vendedor">
+        <h2>Catálogo</h2>
+        <ul>
+          <li><a href="#productos" data-for="productos producto vacio">Productos</a></li>
+        </ul>
+        <h2>Más adelante</h2>
+        <ul>
+          <li><span class="desactivado" aria-disabled="true">Ventas <span class="pronto">próximamente</span></span></li>
+          <li><span class="desactivado" aria-disabled="true">Devoluciones <span class="pronto">próximamente</span></span></li>
+          <li><span class="desactivado" aria-disabled="true">Promociones <span class="pronto">próximamente</span></span></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+
+  <div class="principal">
+    <div class="barra-usuario">
+      <span class="solo-admin quien"><strong>Ana Pérez</strong> <span>Administrador</span></span>
+      <span class="solo-vendedor quien"><strong>Luis Mora</strong> <span>Vendedor</span></span>
+      <button class="btn btn-sec btn-chico" type="button" data-go="login">Cerrar sesión</button>
+    </div>
+
+    <main class="contenido" id="contenido" tabindex="-1">
+
+      <!-- PRODUCTOS: LISTA -->
+      <section class="pantalla" data-s="productos" hidden aria-labelledby="t-productos">
+        <div class="cabecera">
+          <h1 id="t-productos">Productos</h1>
+          <div class="acciones solo-admin">
+            <a class="btn btn-sec" href="#categorias">Administrar categorías</a>
+            <a class="btn" href="#producto-nuevo">Nuevo producto</a>
+          </div>
+        </div>
+        <form class="filtros tarjeta" role="search" aria-label="Buscar productos" data-go="vacio">
+          <div class="campo"><label for="f-q">Buscar por nombre</label><input id="f-q" type="search" placeholder="Por ejemplo: jean"></div>
+          <div class="campo"><label for="f-cat">Categoría</label>
+            <select id="f-cat"><option>Todas las categorías</option><option>Accesorios</option><option>Blusas</option><option>Camisetas</option><option>Chaquetas</option><option>Faldas</option><option>Jeans</option><option>Vestidos</option></select></div>
+          <div class="campo solo-admin"><label for="f-act">Estado</label>
+            <select id="f-act"><option>Todos</option><option>Solo activos</option><option>Solo inactivos</option></select></div>
+          <div class="botones"><button class="btn" type="submit">Buscar</button><a class="btn btn-sec" href="#productos">Quitar filtros</a></div>
+        </form>
+
+        <div class="tabla-wrap" tabindex="0" role="region" aria-label="Lista de productos">
+          <table>
+            <caption>Productos <span class="ayuda solo-admin">23 en total, ordenados por nombre</span><span class="ayuda solo-vendedor">21 disponibles, ordenados por nombre</span></caption>
+            <thead><tr>
+              <th scope="col">Producto</th><th scope="col">Categoría</th>
+              <th scope="col" class="num">Precio de venta</th>
+              <th scope="col" class="num solo-admin">Costo de compra</th>
+              <th scope="col" class="solo-admin">Estado</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><a href="#producto">Blusa de lino</a></th><td>Blusas</td><td class="num">B/. 32.00</td><td class="num solo-admin">B/. 14.50</td><td class="solo-admin">Activo</td></tr>
+              <tr><th scope="row"><a href="#producto">Camiseta básica</a></th><td>Camisetas</td><td class="num">B/. 20.00</td><td class="num solo-admin">B/. 9.00</td><td class="solo-admin">Activo</td></tr>
+              <tr><th scope="row"><a href="#producto">Chaqueta de mezclilla</a></th><td>Chaquetas</td><td class="num">B/. 62.00</td><td class="num solo-admin">B/. 31.00</td><td class="solo-admin">Activo</td></tr>
+              <tr><th scope="row"><a href="#producto">Cinturón de cuero</a></th><td>Accesorios</td><td class="num">B/. 18.00</td><td class="num solo-admin">B/. 7.50</td><td class="solo-admin">Activo</td></tr>
+              <tr class="solo-admin"><th scope="row" class="inactivo"><a href="#producto">Gorra de lana</a></th><td class="inactivo">Accesorios</td><td class="num inactivo">B/. 12.00</td><td class="num inactivo">B/. 5.00</td><td><span class="etiqueta-estado">Inactivo</span></td></tr>
+              <tr><th scope="row"><a href="#producto">Falda plisada</a></th><td>Faldas</td><td class="num">B/. 29.90</td><td class="num solo-admin">B/. 13.00</td><td class="solo-admin">Activo</td></tr>
+              <tr><th scope="row"><a href="#producto-admin">Jean slim</a></th><td>Jeans</td><td class="num">B/. 45.50</td><td class="num solo-admin">B/. 22.00</td><td class="solo-admin">Activo</td></tr>
+              <tr><th scope="row"><a href="#producto">Vestido floral</a></th><td>Vestidos</td><td class="num">B/. 38.00</td><td class="num solo-admin">B/. 17.50</td><td class="solo-admin">Activo</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <nav class="paginacion" aria-label="Paginación de productos">
+          <span class="solo-admin">Mostrando 1 a 8 de 23 productos</span><span class="solo-vendedor">Mostrando 1 a 7 de 21 productos</span>
+          <ul>
+            <li><span class="pag" aria-disabled="true">Anterior</span></li>
+            <li><a href="#productos" aria-current="page" aria-label="Página 1, página actual">1</a></li>
+            <li><a href="#productos" aria-label="Ir a la página 2">2</a></li>
+            <li><a href="#productos" aria-label="Ir a la página 3">3</a></li>
+            <li><a href="#productos">Siguiente</a></li>
+          </ul>
+        </nav>
+      </section>
+
+      <!-- PRODUCTO: DETALLE -->
+      <section class="pantalla" data-s="producto" hidden aria-labelledby="t-producto">
+        <p class="migas"><a href="#productos">Productos</a> / Jean slim</p>
+        <div class="cabecera">
+          <h1 id="t-producto">Jean slim <span class="etiqueta-estado solo-admin" style="vertical-align:middle">Activo</span></h1>
+          <div class="acciones solo-admin">
+            <a class="btn btn-sec" href="#producto-editar">Editar producto</a>
+            <button class="btn btn-peligro" type="button">Desactivar producto</button>
+          </div>
+        </div>
+        <div class="tarjeta">
+          <dl class="datos">
+            <dt>Categoría</dt><dd>Jeans</dd>
+            <dt>Precio de venta</dt><dd class="precio">B/. 45.50</dd>
+            <dt class="solo-admin">Costo de compra</dt><dd class="precio solo-admin">B/. 22.00</dd>
+            <dt>Descripción</dt><dd style="font-weight:400">Jean de corte ajustado con un poco de elástico. Cierre de cremallera.</dd>
+          </dl>
+        </div>
+        <div class="cabecera">
+          <h2>Variantes (tallas y colores)</h2>
+          <div class="acciones solo-admin"><a class="btn" href="#variante-nueva">Agregar variante</a></div>
+        </div>
+        <div class="tabla-wrap" tabindex="0" role="region" aria-label="Variantes de Jean slim">
+          <table>
+            <caption class="solo-lector">Variantes de Jean slim con su stock</caption>
+            <thead><tr>
+              <th scope="col">Talla</th><th scope="col">Color</th><th scope="col">SKU</th>
+              <th scope="col" class="num">Stock</th><th scope="col" class="num">Stock mínimo</th>
+              <th scope="col">Situación</th><th scope="col" class="solo-admin">Acciones</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row">30</th><td>Negro</td><td class="sku">JEAN-30-NEG</td><td class="num">9</td><td class="num">3</td><td><span class="etiqueta-estado ok">Stock suficiente</span></td><td class="acciones solo-admin"><a href="#variante-editar">Editar</a><a href="#ajuste">Ajustar stock</a></td></tr>
+              <tr><th scope="row">32</th><td>Azul</td><td class="sku">JEAN-32-AZU</td><td class="num">6</td><td class="num">3</td><td><span class="etiqueta-estado ok">Stock suficiente</span></td><td class="acciones solo-admin"><a href="#variante-editar">Editar</a><a href="#ajuste">Ajustar stock</a></td></tr>
+              <tr><th scope="row">32</th><td>Negro</td><td class="sku">JEAN-32-NEG</td><td class="num">3</td><td class="num">3</td><td><span class="etiqueta-estado bajo">Stock bajo</span></td><td class="acciones solo-admin"><a href="#variante-editar">Editar</a><a href="#movimientos">Ver movimientos</a></td></tr>
+              <tr><th scope="row">34</th><td>Negro</td><td class="sku">JEAN-34-NEG</td><td class="num">0</td><td class="num">2</td><td><span class="etiqueta-estado agotado">Agotado</span></td><td class="acciones solo-admin"><a href="#variante-editar">Editar</a><a href="#ajuste">Ajustar stock</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="leyenda"><strong>Stock bajo</strong>: quedan tantas unidades como el stock mínimo, o menos. <span class="solo-admin">El stock no se escribe a mano: cambia con compras, ventas, devoluciones y ajustes.</span></p>
+      </section>
+
+      <!-- PRODUCTO: FORMULARIO -->
+      <section class="pantalla" data-s="producto-form" hidden aria-labelledby="t-pform">
+        <p class="migas"><a href="#productos">Productos</a> / <span data-only="base error">Nuevo producto</span><span data-only="editar">Jean slim</span></p>
+        <h1 id="t-pform"><span data-only="base error">Nuevo producto</span><span data-only="editar">Editar producto</span></h1>
+        <div class="aviso aviso-error" role="alert" data-only="error">
+          <strong>No se guardó el producto</strong>
+          El precio de venta no puede ser menor que el costo de compra. Sube el precio de venta o baja el costo y vuelve a guardar. Lo demás que escribiste sigue en el formulario.
+        </div>
+        <form class="formulario tarjeta" data-go="producto">
+          <div class="campo">
+            <label for="p-nombre">Nombre del producto <span class="requerido" aria-hidden="true">*</span></label>
+            <input id="p-nombre" type="text" required maxlength="150" data-val-error="Jean recto" data-val-editar="Jean slim">
+          </div>
+          <div class="campo">
+            <label for="p-cat">Categoría <span class="requerido" aria-hidden="true">*</span></label>
+            <select id="p-cat" required data-val-error="Jeans" data-val-editar="Jeans">
+              <option value="">Elige una categoría</option><option>Accesorios</option><option>Blusas</option><option>Camisetas</option><option>Chaquetas</option><option>Faldas</option><option>Jeans</option><option>Vestidos</option>
+            </select>
+            <span class="ayuda">¿No está la que buscas? <a href="#categorias">Administrar categorías</a></span>
+          </div>
+          <div class="campo">
+            <label for="p-desc">Descripción (opcional)</label>
+            <textarea id="p-desc" maxlength="2000" data-val-error="Jean de corte recto, tela gruesa." data-val-editar="Jean de corte ajustado con un poco de elástico. Cierre de cremallera."></textarea>
+          </div>
+          <div class="rejilla-2">
+            <div class="campo">
+              <label for="p-costo">Costo de compra <span class="requerido" aria-hidden="true">*</span></label>
+              <div class="dinero-campo"><span aria-hidden="true">B/.</span><input id="p-costo" type="text" inputmode="decimal" required data-val-error="30.00" data-val-editar="22.00"></div>
+            </div>
+            <div class="campo" id="campo-venta">
+              <label for="p-venta">Precio de venta <span class="requerido" aria-hidden="true">*</span></label>
+              <div class="dinero-campo"><span aria-hidden="true">B/.</span><input id="p-venta" type="text" inputmode="decimal" required aria-describedby="p-venta-error" data-val-error="28.00" data-val-editar="45.50" data-inv="error"></div>
+              <span class="error-campo" id="p-venta-error" data-only="error">Error: el precio de venta (B/. 28.00) es menor que el costo (B/. 30.00). Escribe un precio igual o mayor.</span>
+            </div>
+          </div>
+          <p class="ayuda">Cambiar los precios afecta solo las ventas futuras.</p>
+          <div class="botones">
+            <button class="btn" type="submit"><span data-only="base error">Guardar producto</span><span data-only="editar">Guardar cambios</span></button>
+            <a class="btn btn-sec" href="#productos">Cancelar</a>
+          </div>
+        </form>
+      </section>
+
+      <!-- CATEGORÍAS -->
+      <section class="pantalla" data-s="categorias" hidden aria-labelledby="t-cat">
+        <p class="migas"><a href="#productos">Productos</a> / Categorías</p>
+        <h1 id="t-cat">Categorías</h1>
+        <div class="aviso aviso-error" role="alert" data-only="error">
+          <strong>No se agregó la categoría</strong>
+          Ya existe una categoría llamada «Jeans». Escribe un nombre distinto o usa la que ya existe.
+        </div>
+        <form class="tarjeta" data-go="categorias" style="max-width:42rem">
+          <div class="campo" id="campo-cat">
+            <label for="c-nombre">Nombre de la nueva categoría</label>
+            <div style="display:flex; gap:var(--espacio-2); flex-wrap:wrap">
+              <input id="c-nombre" type="text" maxlength="80" style="flex:1 1 14rem; width:auto" aria-describedby="c-error" data-val-error="jeans" data-inv="error">
+              <button class="btn" type="submit">Agregar categoría</button>
+            </div>
+            <span class="error-campo" id="c-error" data-only="error">Error: ya existe «Jeans». Las mayúsculas no cuentan como diferencia.</span>
+          </div>
+        </form>
+        <div class="tabla-wrap" tabindex="0" role="region" aria-label="Lista de categorías" style="max-width:42rem">
+          <table>
+            <caption>7 categorías <span class="ayuda">Se pueden renombrar, no borrar</span></caption>
+            <thead><tr><th scope="col">Nombre</th><th scope="col">Acciones</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Accesorios</th><td><button class="btn btn-sec btn-chico" type="button">Renombrar</button></td></tr>
+              <tr><th scope="row">Blusas</th><td><button class="btn btn-sec btn-chico" type="button">Renombrar</button></td></tr>
+              <tr><th scope="row">Camisetas</th><td><button class="btn btn-sec btn-chico" type="button">Renombrar</button></td></tr>
+              <tr><th scope="row">Chaquetas</th><td><button class="btn btn-sec btn-chico" type="button">Renombrar</button></td></tr>
+              <tr><th scope="row">Faldas</th><td><button class="btn btn-sec btn-chico" type="button">Renombrar</button></td></tr>
+              <tr><th scope="row">Jeans</th><td><button class="btn btn-sec btn-chico" type="button">Renombrar</button></td></tr>
+              <tr><th scope="row">Vestidos</th><td><button class="btn btn-sec btn-chico" type="button">Renombrar</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VARIANTE: FORMULARIO -->
+      <section class="pantalla" data-s="variante-form" hidden aria-labelledby="t-vform">
+        <p class="migas"><a href="#productos">Productos</a> / <a href="#producto-admin">Jean slim</a> / <span data-only="base error">Nueva variante</span><span data-only="editar">JEAN-32-NEG</span></p>
+        <h1 id="t-vform"><span data-only="base error">Nueva variante de Jean slim</span><span data-only="editar">Editar variante JEAN-32-NEG</span></h1>
+        <div class="aviso aviso-error" role="alert" data-only="error">
+          <strong>No se guardó la variante</strong>
+          Ya existe una variante con el SKU JEAN-32-NEG. Cada SKU identifica una sola prenda: escribe uno distinto, por ejemplo JEAN-32-GRI.
+        </div>
+        <form class="formulario tarjeta" data-go="producto">
+          <div class="campo">
+            <label for="v-sku">SKU (código de la variante) <span class="requerido" aria-hidden="true">*</span></label>
+            <input id="v-sku" type="text" maxlength="40" required class="sku" aria-describedby="v-sku-ayuda v-sku-error" data-val-error="jean-32-neg" data-val-editar="JEAN-32-NEG" data-inv="error">
+            <span class="ayuda" id="v-sku-ayuda">Se guarda en mayúsculas y sin espacios a los lados. Ejemplo: JEAN-32-NEG.</span>
+            <span class="error-campo" id="v-sku-error" data-only="error">Error: el SKU JEAN-32-NEG ya está en uso.</span>
+          </div>
+          <div class="rejilla-2">
+            <div class="campo"><label for="v-talla">Talla <span class="requerido" aria-hidden="true">*</span></label><input id="v-talla" type="text" maxlength="20" required data-val-error="32" data-val-editar="32"></div>
+            <div class="campo"><label for="v-color">Color <span class="requerido" aria-hidden="true">*</span></label><input id="v-color" type="text" maxlength="30" required data-val-error="negro" data-val-editar="negro"></div>
+          </div>
+          <div class="campo">
+            <label for="v-min">Stock mínimo</label>
+            <input id="v-min" type="number" min="0" step="1" value="0" style="max-width:10rem" data-val-error="3" data-val-editar="3">
+            <span class="ayuda">Cuando el stock llegue a este número, la variante se marca como “Stock bajo”.</span>
+          </div>
+          <div class="campo" data-not="editar">
+            <label for="v-ini">Stock inicial (opcional)</label>
+            <input id="v-ini" type="number" min="0" step="1" value="0" style="max-width:10rem" data-val-error="8">
+            <span class="ayuda">Si es mayor que 0, queda registrado como un movimiento “Inventario inicial”.</span>
+          </div>
+          <p class="aviso aviso-info" data-only="editar">Stock actual: <strong style="display:inline">3 unidades</strong>. Aquí no se cambia: usa <a href="#ajuste">Ajustar inventario</a> o registra una compra.</p>
+          <div class="botones">
+            <button class="btn" type="submit"><span data-only="base error">Guardar variante</span><span data-only="editar">Guardar cambios</span></button>
+            <a class="btn btn-sec" href="#producto-admin">Cancelar</a>
+          </div>
+        </form>
+      </section>
+
+      <!-- PROVEEDORES: LISTA -->
+      <section class="pantalla" data-s="proveedores" hidden aria-labelledby="t-prov">
+        <div class="cabecera">
+          <h1 id="t-prov">Proveedores</h1>
+          <div class="acciones"><a class="btn" href="#proveedor-nuevo">Nuevo proveedor</a></div>
+        </div>
+        <form class="filtros tarjeta" aria-label="Filtrar proveedores" data-go="proveedores">
+          <div class="campo"><label for="pf-act">Estado</label><select id="pf-act"><option>Todos</option><option>Solo activos</option><option>Solo inactivos</option></select></div>
+          <div class="botones"><button class="btn" type="submit">Filtrar</button></div>
+        </form>
+        <div class="tabla-wrap" tabindex="0" role="region" aria-label="Lista de proveedores">
+          <table>
+            <caption>4 proveedores</caption>
+            <thead><tr><th scope="col">Nombre</th><th scope="col">Contacto</th><th scope="col">Teléfono</th><th scope="col">Correo</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Accesorios Bocas</th><td>—</td><td>6455-0932</td><td>—</td><td>Activo</td><td class="acciones"><a href="#proveedor-editar">Editar</a></td></tr>
+              <tr><th scope="row">Confecciones Pacífico</th><td>Rodrigo Barría</td><td>6677-1204</td><td>pedidos@confpacifico.example</td><td>Activo</td><td class="acciones"><a href="#proveedor-editar">Editar</a></td></tr>
+              <tr><th scope="row" class="inactivo">Distribuidora Colón Moda</th><td class="inactivo">Elena Tuñón</td><td class="inactivo">6120-8845</td><td class="inactivo">—</td><td><span class="etiqueta-estado">Inactivo</span></td><td class="acciones"><a href="#proveedor-editar">Editar</a></td></tr>
+              <tr><th scope="row">Textiles del Istmo</th><td>Marisol Quintero</td><td>6234-5501</td><td>ventas@textilesistmo.example</td><td>Activo</td><td class="acciones"><a href="#proveedor-editar">Editar</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PROVEEDOR: FORMULARIO -->
+      <section class="pantalla" data-s="proveedor-form" hidden aria-labelledby="t-pvform">
+        <p class="migas"><a href="#proveedores">Proveedores</a> / <span data-only="base">Nuevo proveedor</span><span data-only="editar">Confecciones Pacífico</span></p>
+        <h1 id="t-pvform"><span data-only="base">Nuevo proveedor</span><span data-only="editar">Editar proveedor</span></h1>
+        <form class="formulario tarjeta" data-go="proveedores">
+          <div class="campo"><label for="pv-nombre">Nombre del proveedor <span class="requerido" aria-hidden="true">*</span></label><input id="pv-nombre" type="text" required data-val-editar="Confecciones Pacífico"></div>
+          <div class="campo"><label for="pv-contacto">Persona de contacto (opcional)</label><input id="pv-contacto" type="text" data-val-editar="Rodrigo Barría"></div>
+          <div class="rejilla-2">
+            <div class="campo"><label for="pv-tel">Teléfono (opcional)</label><input id="pv-tel" type="tel" data-val-editar="6677-1204"></div>
+            <div class="campo"><label for="pv-mail">Correo (opcional)</label><input id="pv-mail" type="email" data-val-editar="pedidos@confpacifico.example"></div>
+          </div>
+          <div class="campo" data-only="editar">
+            <label for="pv-activo">Estado</label>
+            <select id="pv-activo" style="max-width:14rem"><option>Activo</option><option>Inactivo</option></select>
+            <span class="ayuda">Un proveedor inactivo conserva su historial de compras.</span>
+          </div>
+          <div class="botones">
+            <button class="btn" type="submit"><span data-only="base">Guardar proveedor</span><span data-only="editar">Guardar cambios</span></button>
+            <a class="btn btn-sec" href="#proveedores">Cancelar</a>
+          </div>
+        </form>
+      </section>
+
+      <!-- COMPRAS: LISTA -->
+      <section class="pantalla" data-s="compras" hidden aria-labelledby="t-comp">
+        <div class="cabecera">
+          <h1 id="t-comp">Compras</h1>
+          <div class="acciones"><a class="btn" href="#compra-nueva">Nueva compra</a></div>
+        </div>
+        <form class="filtros tarjeta" aria-label="Filtrar compras" data-go="compras">
+          <div class="campo"><label for="cf-prov">Proveedor</label><select id="cf-prov"><option>Todos los proveedores</option><option>Accesorios Bocas</option><option>Confecciones Pacífico</option><option>Textiles del Istmo</option></select></div>
+          <div class="campo"><label for="cf-d">Desde</label><input id="cf-d" type="date"></div>
+          <div class="campo"><label for="cf-h">Hasta</label><input id="cf-h" type="date"></div>
+          <div class="botones"><button class="btn" type="submit">Filtrar</button></div>
+        </form>
+        <div class="tabla-wrap" tabindex="0" role="region" aria-label="Lista de compras">
+          <table>
+            <caption>Compras <span class="ayuda">La más reciente primero</span></caption>
+            <thead><tr><th scope="col">N.º</th><th scope="col">Fecha</th><th scope="col">Proveedor</th><th scope="col">Documento</th><th scope="col">Registrada por</th><th scope="col" class="num">Total</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><a href="#compra-detalle">#12</a></th><td>12/12/2026</td><td>Textiles del Istmo</td><td>F-0091</td><td>Ana Pérez</td><td class="num">B/. 348.00</td></tr>
+              <tr><th scope="row"><a href="#compra-detalle">#11</a></th><td>03/12/2026</td><td>Confecciones Pacífico</td><td>F-0420</td><td>Ana Pérez</td><td class="num">B/. 276.00</td></tr>
+              <tr><th scope="row"><a href="#compra-detalle">#10</a></th><td>20/11/2026</td><td>Textiles del Istmo</td><td>F-0079</td><td>Ana Pérez</td><td class="num">B/. 512.50</td></tr>
+              <tr><th scope="row"><a href="#compra-detalle">#9</a></th><td>08/11/2026</td><td>Accesorios Bocas</td><td>B-0153</td><td>Ana Pérez</td><td class="num">B/. 90.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <nav class="paginacion" aria-label="Paginación de compras">
+          <span>Mostrando 1 a 4 de 12 compras</span>
+          <ul>
+            <li><span class="pag" aria-disabled="true">Anterior</span></li>
+            <li><a href="#compras" aria-current="page" aria-label="Página 1, página actual">1</a></li>
+            <li><a href="#compras" aria-label="Ir a la página 2">2</a></li>
+            <li><a href="#compras" aria-label="Ir a la página 3">3</a></li>
+            <li><a href="#compras">Siguiente</a></li>
+          </ul>
+        </nav>
+      </section>
+
+      <!-- COMPRA NUEVA -->
+      <section class="pantalla" data-s="compra-nueva" hidden aria-labelledby="t-cn">
+        <p class="migas"><a href="#compras">Compras</a> / Nueva compra</p>
+        <h1 id="t-cn">Nueva compra</h1>
+        <form class="tarjeta" data-go="compra-guardada">
+          <div class="filtros" style="grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))">
+            <div class="campo"><label for="n-prov">Proveedor <span class="requerido" aria-hidden="true">*</span></label>
+              <select id="n-prov" required><option value="">Elige un proveedor</option><option>Accesorios Bocas</option><option>Confecciones Pacífico</option><option selected>Textiles del Istmo</option></select></div>
+            <div class="campo"><label for="n-doc">Número de documento</label><input id="n-doc" type="text" value="F-0091"></div>
+            <div class="campo"><label for="n-notas">Notas (opcional)</label><input id="n-notas" type="text"></div>
+          </div>
+          <h2>Artículos de la compra</h2>
+          <div class="tabla-wrap" tabindex="0" role="region" aria-label="Artículos de la compra">
+            <table>
+              <thead><tr><th scope="col">Variante</th><th scope="col">Cantidad</th><th scope="col">Costo unitario (B/.)</th><th scope="col"><span class="solo-lector">Acción</span></th></tr></thead>
+              <tbody>
+                <tr>
+                  <td style="min-width:18rem"><select aria-label="Variante del artículo 1"><option>Camiseta básica, M azul (CAM-M-AZU)</option><option>Camiseta básica, L azul (CAM-L-AZU)</option><option>Jean slim, 30 negro (JEAN-30-NEG)</option></select></td>
+                  <td><input type="number" min="1" step="1" value="12" aria-label="Cantidad del artículo 1" style="width:7rem"></td>
+                  <td><input type="text" inputmode="decimal" value="9.00" aria-label="Costo unitario del artículo 1" style="width:8rem"></td>
+                  <td><button class="btn btn-sec btn-chico" type="button" aria-label="Quitar el artículo 1">Quitar</button></td>
+                </tr>
+                <tr>
+                  <td><select aria-label="Variante del artículo 2"><option>Camiseta básica, L azul (CAM-L-AZU)</option><option>Camiseta básica, M azul (CAM-M-AZU)</option><option>Jean slim, 30 negro (JEAN-30-NEG)</option></select></td>
+                  <td><input type="number" min="1" step="1" value="12" aria-label="Cantidad del artículo 2" style="width:7rem"></td>
+                  <td><input type="text" inputmode="decimal" value="9.00" aria-label="Costo unitario del artículo 2" style="width:8rem"></td>
+                  <td><button class="btn btn-sec btn-chico" type="button" aria-label="Quitar el artículo 2">Quitar</button></td>
+                </tr>
+                <tr>
+                  <td><select aria-label="Variante del artículo 3"><option>Jean slim, 30 negro (JEAN-30-NEG)</option><option>Camiseta básica, M azul (CAM-M-AZU)</option><option>Camiseta básica, L azul (CAM-L-AZU)</option></select></td>
+                  <td><input type="number" min="1" step="1" value="6" aria-label="Cantidad del artículo 3" style="width:7rem"></td>
+                  <td><input type="text" inputmode="decimal" value="22.00" aria-label="Costo unitario del artículo 3" style="width:8rem"></td>
+                  <td><button class="btn btn-sec btn-chico" type="button" aria-label="Quitar el artículo 3">Quitar</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div><button class="btn btn-sec" type="button">Agregar otro artículo</button></div>
+          <p class="aviso aviso-info"><strong>El total aparece al guardar</strong>El sistema lo calcula cuando guardas la compra. Una variante no puede repetirse en la misma compra. Guardar la compra aumenta el stock, pero no cambia el costo del catálogo.</p>
+          <div class="botones" style="display:flex; gap:var(--espacio-3); flex-wrap:wrap">
+            <button class="btn" type="submit">Guardar compra</button>
+            <a class="btn btn-sec" href="#compras">Cancelar</a>
+          </div>
+        </form>
+      </section>
+
+      <!-- COMPRA: DETALLE -->
+      <section class="pantalla" data-s="compra-detalle" hidden aria-labelledby="t-cd">
+        <p class="migas"><a href="#compras">Compras</a> / Compra #12</p>
+        <div class="aviso aviso-ok" role="status" data-only="guardada">
+          <strong>Compra guardada</strong>
+          Las 30 unidades ya están en el stock. Este es el total que calculó el sistema.
+        </div>
+        <h1 id="t-cd">Compra #12</h1>
+        <div class="tarjeta">
+          <dl class="datos">
+            <dt>Proveedor</dt><dd>Textiles del Istmo</dd>
+            <dt>Documento</dt><dd>F-0091</dd>
+            <dt>Fecha</dt><dd>12/12/2026, 9:10 a. m.</dd>
+            <dt>Registrada por</dt><dd>Ana Pérez</dd>
+            <dt>Notas</dt><dd style="font-weight:400">—</dd>
+            <dt>Total</dt><dd class="precio" style="font-size:var(--texto-lg)">B/. 348.00</dd>
+          </dl>
+        </div>
+        <div class="tabla-wrap" tabindex="0" role="region" aria-label="Artículos de la compra #12">
+          <table>
+            <caption>Artículos</caption>
+            <thead><tr><th scope="col">SKU</th><th scope="col" class="num">Cantidad</th><th scope="col" class="num">Costo unitario</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" class="sku">CAM-M-AZU</th><td class="num">12</td><td class="num">B/. 9.00</td></tr>
+              <tr><th scope="row" class="sku">CAM-L-AZU</th><td class="num">12</td><td class="num">B/. 9.00</td></tr>
+              <tr><th scope="row" class="sku">JEAN-30-NEG</th><td class="num">6</td><td class="num">B/. 22.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="acciones" style="display:flex; gap:var(--espacio-2); flex-wrap:wrap"><a class="btn" href="#compra-nueva">Registrar otra compra</a><a class="btn btn-sec" href="#compras">Volver a compras</a></div>
+      </section>
+
+      <!-- AJUSTE -->
+      <section class="pantalla" data-s="ajuste" hidden aria-labelledby="t-aj">
+        <h1 id="t-aj">Ajustar inventario</h1>
+        <p class="ayuda">Usa esta pantalla cuando una prenda se dañó o se perdió, o cuando el conteo físico no coincide. Cada ajuste queda en los movimientos con tu nombre y el motivo.</p>
+        <div class="aviso aviso-error" role="alert" data-only="error">
+          <strong>No se guardó el ajuste</strong>
+          El conteo (3) es igual al stock del sistema (3), así que no hay nada que ajustar. Si contaste mal, corrige el número; si está bien, no necesitas registrar nada.
+        </div>
+        <form class="formulario tarjeta" data-go="movimientos">
+          <div class="campo">
+            <label for="a-var">Variante <span class="requerido" aria-hidden="true">*</span></label>
+            <select id="a-var" data-val-error="JEAN-32-NEG">
+              <option value="JEAN-30-NEG">Jean slim, 30 negro (JEAN-30-NEG)</option>
+              <option value="JEAN-32-AZU">Jean slim, 32 azul (JEAN-32-AZU)</option>
+              <option value="JEAN-32-NEG" selected>Jean slim, 32 negro (JEAN-32-NEG)</option>
+              <option value="JEAN-34-NEG">Jean slim, 34 negro (JEAN-34-NEG)</option>
+            </select>
+            <span class="ayuda">Stock actual de JEAN-32-NEG: <strong>3 unidades</strong>.</span>
+          </div>
+          <fieldset class="campo">
+            <legend>Tipo de ajuste</legend>
+            <div style="display:flex; flex-direction:column; gap:var(--espacio-2); margin-top:var(--espacio-1)">
+              <label style="font-weight:500"><input type="radio" name="a-tipo" value="dano" checked> Prenda dañada (resta unidades)</label>
+              <label style="font-weight:500"><input type="radio" name="a-tipo" value="extravio"> Prenda extraviada (resta unidades)</label>
+              <label style="font-weight:500"><input type="radio" name="a-tipo" value="conteo"> Conteo físico (informas cuántas hay)</label>
+            </div>
+          </fieldset>
+          <div class="campo" data-tipo="dano extravio">
+            <label for="a-cant">Cantidad que sale del inventario <span class="requerido" aria-hidden="true">*</span></label>
+            <input id="a-cant" type="number" min="1" step="1" style="max-width:10rem">
+          </div>
+          <div class="campo" data-tipo="conteo" id="campo-conteo">
+            <label for="a-cont">Stock contado en la tienda <span class="requerido" aria-hidden="true">*</span></label>
+            <input id="a-cont" type="number" min="0" step="1" style="max-width:10rem" aria-describedby="a-cont-error" data-val-error="3" data-inv="error">
+            <span class="error-campo" id="a-cont-error" data-only="error">Error: el conteo es igual al stock actual (3).</span>
+          </div>
+          <div class="campo">
+            <label for="a-mot">Motivo <span class="requerido" aria-hidden="true">*</span></label>
+            <textarea id="a-mot" required placeholder="Por ejemplo: Mancha de tinta en la bastilla" data-val-error="Conteo físico de diciembre"></textarea>
+            <span class="ayuda">Obligatorio. Se muestra en el historial de movimientos.</span>
+          </div>
+          <div class="botones">
+            <button class="btn" type="submit">Guardar ajuste</button>
+            <a class="btn btn-sec" href="#movimientos">Cancelar</a>
+          </div>
+        </form>
+      </section>
+
+      <!-- MOVIMIENTOS -->
+      <section class="pantalla" data-s="movimientos" hidden aria-labelledby="t-mov">
+        <h1 id="t-mov">Movimientos de inventario</h1>
+        <form class="filtros tarjeta filtros-fila" aria-label="Filtrar movimientos" data-go="movimientos">
+          <div class="campo"><label for="m-var">Variante</label>
+            <select id="m-var"><option>Todas las variantes</option><option>JEAN-30-NEG</option><option>JEAN-32-AZU</option><option selected>JEAN-32-NEG</option><option>JEAN-34-NEG</option></select></div>
+          <div class="campo"><label for="m-tipo">Tipo de movimiento</label>
+            <select id="m-tipo"><option>Todos los tipos</option><option>Inventario inicial</option><option>Entrada por compra</option><option>Venta</option><option>Devolución</option><option>Ajuste por daño</option><option>Ajuste por extravío</option><option>Ajuste por conteo</option></select></div>
+          <div class="campo"><label for="m-usr">Usuario</label>
+            <select id="m-usr"><option>Todos</option><option>Ana Pérez</option><option>Luis Mora</option></select></div>
+          <div class="campo"><label for="m-d">Desde</label><input id="m-d" type="date"></div>
+          <div class="campo"><label for="m-h">Hasta</label><input id="m-h" type="date"></div>
+          <div class="botones"><button class="btn" type="submit">Filtrar</button><a class="btn btn-sec" href="#movimientos">Quitar filtros</a></div>
+        </form>
+        <p class="ayuda">Variante JEAN-32-NEG (Jean slim, 32 negro): stock actual <strong>3</strong>, igual al stock resultante del movimiento más reciente.</p>
+        <div class="tabla-wrap" tabindex="0" role="region" aria-label="Movimientos de inventario">
+          <table>
+            <caption>Movimientos <span class="ayuda">El más reciente primero</span></caption>
+            <thead><tr>
+              <th scope="col">Fecha y hora</th><th scope="col">Variante</th><th scope="col">Tipo</th>
+              <th scope="col" class="num">Cantidad</th><th scope="col" class="num">Stock resultante</th>
+              <th scope="col">Motivo</th><th scope="col">Usuario</th>
+            </tr></thead>
+            <tbody>
+              <tr><td>12/12/2026 3:30 p. m.</td><td class="sku">JEAN-32-NEG</td><td>Venta</td><td class="num"><strong>−1</strong> (sale)</td><td class="num">3</td><td class="libre">Venta #101</td><td>Luis Mora</td></tr>
+              <tr><td>11/12/2026 10:15 a. m.</td><td class="sku">JEAN-32-NEG</td><td>Ajuste por daño</td><td class="num"><strong>−1</strong> (sale)</td><td class="num">4</td><td class="libre">Mancha de tinta en la bastilla</td><td>Ana Pérez</td></tr>
+              <tr><td>09/12/2026 4:20 p. m.</td><td class="sku">JEAN-32-NEG</td><td>Venta</td><td class="num"><strong>−1</strong> (sale)</td><td class="num">5</td><td class="libre">Venta #97</td><td>Luis Mora</td></tr>
+              <tr><td>04/12/2026 11:05 a. m.</td><td class="sku">JEAN-32-NEG</td><td>Venta</td><td class="num"><strong>−2</strong> (sale)</td><td class="num">6</td><td class="libre">Venta #92</td><td>Luis Mora</td></tr>
+              <tr><td>01/12/2026 8:30 a. m.</td><td class="sku">JEAN-32-NEG</td><td>Inventario inicial</td><td class="num"><strong>+8</strong> (entra)</td><td class="num">8</td><td class="libre">Inventario inicial</td><td>Ana Pérez</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <nav class="paginacion" aria-label="Paginación de movimientos">
+          <span>Mostrando 1 a 5 de 5 movimientos</span>
+          <ul><li><span class="pag" aria-disabled="true">Anterior</span></li><li><a href="#movimientos" aria-current="page" aria-label="Página 1, página actual">1</a></li><li><span class="pag" aria-disabled="true">Siguiente</span></li></ul>
+        </nav>
+      </section>
+
+      <!-- ESTADO: VACÍO -->
+      <section class="pantalla" data-s="vacio" hidden aria-labelledby="t-vac">
+        <div class="cabecera">
+          <h1 id="t-vac">Productos</h1>
+          <div class="acciones solo-admin"><a class="btn" href="#producto-nuevo">Nuevo producto</a></div>
+        </div>
+        <form class="filtros tarjeta" role="search" aria-label="Buscar productos" data-go="vacio">
+          <div class="campo"><label for="e-q">Buscar por nombre</label><input id="e-q" type="search" value="chaleco"></div>
+          <div class="campo"><label for="e-cat">Categoría</label><select id="e-cat"><option>Todas las categorías</option></select></div>
+          <div class="botones"><button class="btn" type="submit">Buscar</button></div>
+        </form>
+        <div class="estado-panel">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 17v-2.2c0-1.4 1.2-2.3 2.5-3.2a3.6 3.6 0 1 0-5.7-3"/><path d="M16 17 3.5 25.5h25z"/></svg>
+          <h2>No hay productos que coincidan con «chaleco»</h2>
+          <p>Prueba con otra palabra, revisa la ortografía o quita los filtros para ver todo el catálogo.</p>
+          <div class="botones"><a class="btn" href="#productos">Quitar filtros</a><a class="btn btn-sec solo-admin" href="#producto-nuevo">Crear este producto</a></div>
+        </div>
+      </section>
+
+      <!-- ESTADO: CARGANDO -->
+      <section class="pantalla" data-s="cargando" hidden aria-labelledby="t-car">
+        <div class="cabecera"><h1 id="t-car">Productos</h1></div>
+        <p role="status"><strong>Cargando productos…</strong> <span class="ayuda">Esto debería tardar unos segundos.</span></p>
+        <div class="tabla-wrap" aria-busy="true">
+          <table>
+            <caption class="solo-lector">Cargando la lista de productos</caption>
+            <thead><tr><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col" class="num">Precio de venta</th></tr></thead>
+            <tbody>
+              <tr><td style="width:45%"><span class="esqueleto" style="width:70%"></span></td><td><span class="esqueleto" style="width:50%"></span></td><td><span class="esqueleto" style="width:40%; margin-left:auto"></span></td></tr>
+              <tr><td><span class="esqueleto" style="width:55%"></span></td><td><span class="esqueleto" style="width:60%"></span></td><td><span class="esqueleto" style="width:40%; margin-left:auto"></span></td></tr>
+              <tr><td><span class="esqueleto" style="width:80%"></span></td><td><span class="esqueleto" style="width:45%"></span></td><td><span class="esqueleto" style="width:40%; margin-left:auto"></span></td></tr>
+              <tr><td><span class="esqueleto" style="width:60%"></span></td><td><span class="esqueleto" style="width:55%"></span></td><td><span class="esqueleto" style="width:40%; margin-left:auto"></span></td></tr>
+              <tr><td><span class="esqueleto" style="width:75%"></span></td><td><span class="esqueleto" style="width:50%"></span></td><td><span class="esqueleto" style="width:40%; margin-left:auto"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ESTADO: API NO DISPONIBLE -->
+      <section class="pantalla" data-s="api-no-disponible" hidden aria-labelledby="t-api">
+        <div class="cabecera"><h1 id="t-api">Productos</h1></div>
+        <div class="aviso aviso-error" role="alert">
+          <strong id="t-api-t">No se pudo conectar con el servidor</strong>
+          Percha no recibió respuesta de la API, así que no se puede mostrar la lista. No se perdió nada de lo ya guardado. Revisa que el servidor esté encendido y que la conexión funcione, y vuelve a intentar.
+          <div class="botones"><button class="btn" type="button" data-go="cargando">Reintentar</button></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script>
+/* Navegación del boceto. Solo cambia qué pantalla se ve; no hay lógica de negocio. */
+(function () {
+  var RUTAS = {
+    'login': ['login', 'base'], 'login-error': ['login', 'error'],
+    'productos': ['productos', 'base'], 'producto': ['producto', 'base'],
+    'producto-nuevo': ['producto-form', 'base'], 'producto-nuevo-error': ['producto-form', 'error'], 'producto-editar': ['producto-form', 'editar'],
+    'categorias': ['categorias', 'base'], 'categorias-error': ['categorias', 'error'],
+    'variante-nueva': ['variante-form', 'base'], 'variante-nueva-error': ['variante-form', 'error'], 'variante-editar': ['variante-form', 'editar'],
+    'proveedores': ['proveedores', 'base'], 'proveedor-nuevo': ['proveedor-form', 'base'], 'proveedor-editar': ['proveedor-form', 'editar'],
+    'compras': ['compras', 'base'], 'compra-nueva': ['compra-nueva', 'base'], 'compra-guardada': ['compra-detalle', 'guardada'], 'compra-detalle': ['compra-detalle', 'base'],
+    'ajuste': ['ajuste', 'base'], 'ajuste-conteo': ['ajuste', 'error'], 'movimientos': ['movimientos', 'base'],
+    'vacio': ['vacio', 'base'], 'cargando': ['cargando', 'base'], 'api-no-disponible': ['api-no-disponible', 'base']
+  };
+  var CON_ROL = ['productos', 'producto', 'vacio', 'cargando', 'api-no-disponible'];
+  var rol = 'administrador';
+  var body = document.body;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  function analizar() {
+    var h = decodeURIComponent(location.hash.slice(1)) || 'login';
+    var m = h.match(/-(admin|vendedor)$/);
+    if (m) { rol = m[1] === 'admin' ? 'administrador' : 'vendedor'; h = h.slice(0, h.length - m[0].length); }
+    return RUTAS[h] ? { clave: h, pantalla: RUTAS[h][0], v: RUTAS[h][1] } : { clave: 'login', pantalla: 'login', v: 'base' };
+  }
+  function hashCanonico(clave) {
+    return CON_ROL.indexOf(clave) >= 0 ? clave + '-' + (rol === 'vendedor' ? 'vendedor' : 'admin') : clave;
+  }
+  function ir(destino) {
+    if (location.hash === '#' + destino) { dibujar(); } else { location.hash = destino; }
+  }
+  function dibujar() {
+    var r = analizar();
+    var esLogin = r.pantalla === 'login';
+    var soloAdmin = !esLogin && CON_ROL.indexOf(r.clave) < 0;
+    if (rol === 'vendedor' && soloAdmin) { location.replace('#productos-vendedor'); return; }
+    body.setAttribute('data-rol', rol);
+    body.setAttribute('data-v', r.v);
+    $('#vista-login').hidden = !esLogin;
+    $('#vista-app').hidden = esLogin;
+    $$('.pantalla').forEach(function (s) { s.hidden = s.getAttribute('data-s') !== r.pantalla; });
+    // Partes que dependen de la variante del estado (error, edición, etc.)
+    $$('[data-only]').forEach(function (e) { e.hidden = e.getAttribute('data-only').split(' ').indexOf(r.v) < 0; });
+    $$('[data-not]').forEach(function (e) { e.hidden = e.getAttribute('data-not').split(' ').indexOf(r.v) >= 0; });
+    // Valores que el usuario ya había escrito (se conservan tras un error)
+    $$('[data-val-error], [data-val-editar]').forEach(function (e) {
+      var v = e.getAttribute('data-val-' + r.v);
+      if (v !== null) { e.value = v; }
+      else if (e.tagName === 'SELECT') { for (var i = 0; i < e.options.length; i++) { if (e.options[i].defaultSelected) { e.selectedIndex = i; } } }
+      else { e.value = e.defaultValue; }
+    });
+    $$('[data-inv]').forEach(function (e) {
+      if (e.getAttribute('data-inv') === r.v) { e.setAttribute('aria-invalid', 'true'); } else { e.removeAttribute('aria-invalid'); }
+    });
+    if (r.pantalla === 'ajuste') {
+      var tipo = r.v === 'error' ? 'conteo' : 'dano';
+      $$('input[name="a-tipo"]').forEach(function (x) { x.checked = x.value === tipo; });
+      mostrarTipo();
+    }
+    // Menú
+    $$('.menu a').forEach(function (a) {
+      var activo = a.getAttribute('data-for').split(' ').indexOf(r.pantalla) >= 0;
+      if (activo) { a.setAttribute('aria-current', 'page'); } else { a.removeAttribute('aria-current'); }
+    });
+    // Barra del boceto
+    $('#b-admin').setAttribute('aria-pressed', String(rol === 'administrador'));
+    $('#b-vendedor').setAttribute('aria-pressed', String(rol === 'vendedor'));
+    var sel = $('#b-pantalla'); var canon = hashCanonico(r.clave);
+    if (sel.querySelector('option[value="' + canon + '"]')) { sel.value = canon; }
+    document.title = 'Boceto de Percha: ' + canon;
+    window.scrollTo(0, 0);
+  }
+  function mostrarTipo() {
+    var t = ($('input[name="a-tipo"]:checked') || {}).value;
+    $$('[data-tipo]').forEach(function (e) { e.hidden = e.getAttribute('data-tipo').split(' ').indexOf(t) < 0; });
+  }
+  function cambiarRol(nuevo) {
+    rol = nuevo;
+    var r = analizar0();
+    if (nuevo === 'vendedor' && r.soloAdmin) { ir('productos-vendedor'); return; }
+    ir(hashCanonico(r.clave));
+  }
+  function analizar0() { // pantalla actual sin tocar el rol
+    var h = decodeURIComponent(location.hash.slice(1)) || 'login';
+    h = h.replace(/-(admin|vendedor)$/, '');
+    if (!RUTAS[h]) { h = 'login'; }
+    return { clave: h, soloAdmin: RUTAS[h][0] !== 'login' && CON_ROL.indexOf(h) < 0 };
+  }
+
+  $('#b-pantalla').addEventListener('change', function (e) { ir(e.target.value); });
+  $('#b-admin').addEventListener('click', function () { cambiarRol('administrador'); });
+  $('#b-vendedor').addEventListener('click', function () { cambiarRol('vendedor'); });
+  $$('input[name="a-tipo"]').forEach(function (x) { x.addEventListener('change', mostrarTipo); });
+  // Formularios y botones del boceto: solo navegan a otra pantalla de muestra.
+  document.addEventListener('submit', function (e) {
+    var f = e.target.closest('[data-go]');
+    if (!f) { return; }
+    e.preventDefault();
+    var d = f.getAttribute('data-go');
+    if (d === 'productos' && $('#vista-login') && !$('#vista-login').hidden) {
+      var corto = ($('#l-correo').value || '').toLowerCase().indexOf('vendedor') >= 0;
+      rol = corto ? 'vendedor' : rol;
+    }
+    ir(CON_ROL.indexOf(d) >= 0 ? hashCanonico(d) : d);
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-go]');
+    if (!b) { return; }
+    var d = b.getAttribute('data-go');
+    ir(CON_ROL.indexOf(d) >= 0 ? hashCanonico(d) : d);
+  });
+  window.addEventListener('hashchange', dibujar);
+  dibujar();
+})();
+</script>
+</body>
+</html>

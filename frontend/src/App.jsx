@@ -1,63 +1,54 @@
-import { useCallback, useEffect, useState } from 'react'
-
-const MENSAJES = {
-  ok: 'El sistema funciona: la API y la base de datos responden.',
-  degradado: 'La API responde, pero la base de datos no está disponible.',
-  error: 'No se pudo consultar la API. Verifica que el backend esté en ejecución.',
-}
-
-// Consulta /api/salud. Devuelve 'ok', 'degradado' o lanza un error si la API no responde bien.
-async function consultarSalud(signal) {
-  const respuesta = await fetch('/api/salud', { signal })
-  // El backend responde 503 con un JSON válido cuando PostgreSQL está caída.
-  if (respuesta.ok || respuesta.status === 503) {
-    const datos = await respuesta.json()
-    if (datos.estado === 'ok' || datos.estado === 'degradado') {
-      return datos.estado
-    }
-  }
-  throw new Error(`Respuesta inesperada de la API (${respuesta.status})`)
-}
+import { Navigate, Route, Routes } from 'react-router-dom'
+import LimiteErrores from './componentes/LimiteErrores.jsx'
+import Layout from './componentes/Layout.jsx'
+import RutaProtegida from './componentes/RutaProtegida.jsx'
+import AjusteInventario from './paginas/AjusteInventario.jsx'
+import Categorias from './paginas/Categorias.jsx'
+import CompraDetalle from './paginas/CompraDetalle.jsx'
+import CompraNueva from './paginas/CompraNueva.jsx'
+import Compras from './paginas/Compras.jsx'
+import IniciarSesion from './paginas/IniciarSesion.jsx'
+import Movimientos from './paginas/Movimientos.jsx'
+import NoEncontrada from './paginas/NoEncontrada.jsx'
+import ProductoDetalle from './paginas/ProductoDetalle.jsx'
+import ProductoFormulario from './paginas/ProductoFormulario.jsx'
+import Productos from './paginas/Productos.jsx'
+import ProveedorFormulario from './paginas/ProveedorFormulario.jsx'
+import Proveedores from './paginas/Proveedores.jsx'
+import VarianteFormulario from './paginas/VarianteFormulario.jsx'
+import { ProveedorSesion } from './sesion/SesionContext.jsx'
 
 export default function App() {
-  const [estado, setEstado] = useState('cargando')
-  const [intento, setIntento] = useState(0)
-
-  const reintentar = useCallback(() => {
-    setEstado('cargando')
-    setIntento((n) => n + 1)
-  }, [])
-
-  useEffect(() => {
-    const control = new AbortController()
-    consultarSalud(control.signal)
-      .then(setEstado)
-      .catch((error) => {
-        if (error.name === 'AbortError') return
-        console.error('Fallo al consultar la salud de la API:', error)
-        setEstado('error')
-      })
-    return () => control.abort()
-  }, [intento])
-
   return (
-    <main>
-      <h1>Percha</h1>
-      <p>Inventario y ventas de la tienda de ropa.</p>
-      {estado === 'cargando' ? (
-        <p className="estado" role="status">
-          Consultando el estado del sistema...
-        </p>
-      ) : (
-        <p className={`estado ${estado}`} role={estado === 'ok' ? 'status' : 'alert'}>
-          {MENSAJES[estado]}
-        </p>
-      )}
-      {estado !== 'cargando' && estado !== 'ok' && (
-        <button type="button" onClick={reintentar}>
-          Reintentar
-        </button>
-      )}
-    </main>
+    <ProveedorSesion>
+      <LimiteErrores>
+      <Routes>
+        <Route path="/iniciar-sesion" element={<IniciarSesion />} />
+        <Route element={<RutaProtegida />}>
+          <Route element={<Layout />}>
+            <Route index element={<Navigate to="/productos" replace />} />
+            <Route path="/productos" element={<Productos />} />
+            <Route path="/productos/:id" element={<ProductoDetalle />} />
+            <Route element={<RutaProtegida soloAdministrador />}>
+              <Route path="/productos/nuevo" element={<ProductoFormulario />} />
+              <Route path="/productos/:id/editar" element={<ProductoFormulario />} />
+              <Route path="/productos/:id/variantes/nueva" element={<VarianteFormulario />} />
+              <Route path="/variantes/:id/editar" element={<VarianteFormulario />} />
+              <Route path="/categorias" element={<Categorias />} />
+              <Route path="/proveedores" element={<Proveedores />} />
+              <Route path="/proveedores/nuevo" element={<ProveedorFormulario />} />
+              <Route path="/proveedores/:id/editar" element={<ProveedorFormulario />} />
+              <Route path="/compras" element={<Compras />} />
+              <Route path="/compras/nueva" element={<CompraNueva />} />
+              <Route path="/compras/:id" element={<CompraDetalle />} />
+              <Route path="/inventario/ajustes" element={<AjusteInventario />} />
+              <Route path="/inventario/movimientos" element={<Movimientos />} />
+            </Route>
+            <Route path="*" element={<NoEncontrada />} />
+          </Route>
+        </Route>
+      </Routes>
+      </LimiteErrores>
+    </ProveedorSesion>
   )
 }
