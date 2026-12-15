@@ -137,6 +137,8 @@ veces. **[Propuesta]** salvo lo indicado:
   sin diferencias de centavos.
 - No hay pagos reales: el reembolso es un monto registrado.
 - Cada artículo devuelto genera un movimiento `devolucion` (+cantidad) con usuario y motivo.
+- Concurrencia (issue #9): la devolución bloquea la venta (`FOR UPDATE`) antes de leer lo ya devuelto, así que dos devoluciones simultáneas de la misma venta se turnan; después bloquea las variantes en orden de `id` (RN-22). Un producto inactivo admite devoluciones (RN-08).
+- Una devolución parcial de una línea de pocos centavos puede reembolsar `0.00` en `monto_base` o en `monto_itbms`: el redondeo acumulado reparte los centavos entre las devoluciones y la suma final es exacta.
 
 *Ejemplo B (devolución parcial, sobre la venta del ejemplo A).* Se devuelve 1 de las 2 camisetas, en buen estado.
 `base = redondear(36.00 × 1 / 2) = 18.00`; `itbms = redondear(18.00 × 0.07) = 1.26`; `reembolso = 19.26`.
