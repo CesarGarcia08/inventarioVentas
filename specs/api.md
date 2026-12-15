@@ -140,7 +140,7 @@ Objeto:
 - `GET /api/variantes/{id}`. Para el vendedor, la variante de un producto inactivo da 404, igual que una inexistente.
 - `POST /api/productos/{id}/variantes` (ADM) `{sku, talla, color, stock_minimo?: 0, stock_inicial?: 0}` -> `201`. `sku` 1 a 40 caracteres (único, RN-04), `talla` 1 a 20, `color` 1 a 30, `stock_minimo >= 0`. 409 `SKU_DUPLICADO` / `VARIANTE_DUPLICADA` (producto + talla + color sin distinguir mayúsculas, RN-05). 404 si el producto no existe (un producto inactivo sí admite variantes).
   `stock_inicial` es un entero entre 0 y 2 147 483 647 (como `stock_minimo`). Si es `> 0`, la variante y su movimiento `inventario_inicial` (motivo "Inventario inicial", usuario que la crea) se guardan en la misma transacción; si algo falla, no queda ninguno de los dos. Con 0 o sin enviarlo no se crea movimiento (RN-07, RN-20). No existe un campo `stock` y `PATCH` tampoco acepta `stock_inicial`.
-- `PATCH /api/variantes/{id}` (ADM) `{sku?, talla?, color?, stock_minimo?}`. Enviar `stock` -> 422 (RN-07). Mismos 409 que al crear. Cambiar `stock_minimo` re-evalúa la alerta (RN-23) **a partir del issue #11**; antes no hay alertas.
+- `PATCH /api/variantes/{id}` (ADM) `{sku?, talla?, color?, stock_minimo?}`. Enviar `stock` -> 422 (RN-07). Mismos 409 que al crear. Cambiar `stock_minimo` re-evalúa la alerta (RN-23) solo si el valor cambió: con la variante bloqueada, abre una alerta si queda `stock <= stock_minimo` y no hay una abierta, o cierra la abierta si el stock supera el nuevo mínimo.
 
 ## 6. M3 Proveedores y compras (solo ADM)
 
@@ -335,9 +335,10 @@ Reglas de los reportes (decididas en el issue #10, la spec no las fijaba):
   "estado_envio": "fallida", "error_envio": "n8n no responde", "repuesta_en": null}],
  "total": 1, "pagina": 1, "tamano": 20}
 ```
+- Solo administrador (vendedor 403, sin sesión 401). `estado` distinto de `abiertas` o `todas`: 422. Orden: más reciente primero. `estado_envio`: `pendiente` (envío en curso, o el proceso murió antes de terminar), `enviada` o `fallida` (`error_envio` con un texto breve). `repuesta_en` con fecha = alerta cerrada.
 - El reintento manual de alertas fallidas está diferido (ver `business-rules.md`).
 
-Webhook hacia n8n (carga útil, definida por el backend; la URL sale de una variable de entorno):
+Webhook hacia n8n (carga útil, definida por el backend). Se envía como `POST` JSON a la URL de `N8N_WEBHOOK_URL`, solo después del commit, con tiempo límite `N8N_TIMEOUT_SEGUNDOS` (3 s por defecto), sin seguir redirecciones. Si existe `N8N_WEBHOOK_SECRETO`, va en la cabecera `X-Percha-Secreto` (opcional para el backend; el flujo exportado lo exige con Header Auth). Éxito = respuesta 2xx; el flujo responde antes de mandar el correo, así que `enviada` significa "n8n aceptó el webhook", no "el correo llegó" (revisar las ejecuciones en n8n). Tras un fallo de conexión o de tiempo, el resto de alertas del mismo lote se marcan `fallida` sin reintentar. Sin `N8N_WEBHOOK_URL` la alerta queda `fallida` con `N8N_WEBHOOK_URL no está configurada`.
 `{"alerta_id": 9, "variante_id": 31, "sku": "JEAN-32-NEG", "producto": "Jean slim", "talla": "32", "color": "negro", "stock": 3, "stock_minimo": 3, "emitida_en": "2026-12-14T15:30:00-05:00"}`
 
 ## 11. M8 Asistente de IA (solo ADM)

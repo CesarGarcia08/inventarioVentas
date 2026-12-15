@@ -1,0 +1,56 @@
+{
+  "name": "Percha - Alerta de stock bajo",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "authentication": "headerAuth",
+        "path": "percha-stock-bajo",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "5b0f6d0e-1c1a-4a3e-9d57-3f1a9a000001",
+      "webhookId": "7c1e3b52-4d0a-4f6e-8a21-9b5d2e4c6a10",
+      "name": "Webhook alerta de stock",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "percha-alertas@example.com",
+        "toEmail": "administrador@example.com",
+        "subject": "={{ 'Percha: stock bajo en ' + String($json.body.producto).replace(/[\\r\\n]+/g, ' ') + ' (' + String($json.body.sku).replace(/[\\r\\n]+/g, ' ') + ')' }}",
+        "emailFormat": "text",
+        "text": "={{ 'Alerta de stock bajo #' + $json.body.alerta_id + '\\n\\nProducto: ' + $json.body.producto + '\\nSKU: ' + $json.body.sku + '\\nTalla: ' + $json.body.talla + '\\nColor: ' + $json.body.color + '\\nStock actual: ' + $json.body.stock + '\\nStock mínimo: ' + $json.body.stock_minimo + '\\nEmitida: ' + $json.body.emitida_en + '\\n\\nRepón esta variante para que la alerta se cierre.' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5b0f6d0e-1c1a-4a3e-9d57-3f1a9a000002",
+      "name": "Enviar correo al administrador",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [520, 300]
+    }
+  ],
+  "connections": {
+    "Webhook alerta de stock": {
+      "main": [
+        [
+          {
+            "node": "Enviar correo al administrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

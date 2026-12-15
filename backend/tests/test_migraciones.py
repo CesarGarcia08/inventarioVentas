@@ -33,6 +33,7 @@ TABLAS = {
     "promociones",
     "devoluciones",
     "detalle_devolucion",
+    "alertas_stock",
 }
 
 
@@ -142,6 +143,7 @@ def test_la_migracion_0004_agrega_y_quita_la_clave_foranea_de_compra_id(url_base
     try:
         command.downgrade(config, "0003")
         assert tablas(url_base_real) == TABLAS - {
+            "alertas_stock",
             "proveedores",
             "compras",
             "detalle_compra",
@@ -165,6 +167,7 @@ def test_la_migracion_0005_agrega_y_quita_la_clave_foranea_de_venta_id(url_base_
     try:
         command.downgrade(config, "0004")
         assert tablas(url_base_real) == TABLAS - {
+            "alertas_stock",
             "ventas",
             "detalle_venta",
             "promociones",
@@ -232,6 +235,7 @@ def test_la_migracion_0006_agrega_y_quita_promociones_y_su_clave_foranea(url_bas
     try:
         command.downgrade(config, "0005")
         assert tablas(url_base_real) == TABLAS - {
+            "alertas_stock",
             "promociones",
             "devoluciones",
             "detalle_devolucion",
@@ -420,7 +424,11 @@ def test_la_migracion_0007_agrega_y_quita_las_devoluciones_y_la_clave_foranea(ur
     fk = "fk_movimientos_inventario_devolucion_id_devoluciones"
     try:
         command.downgrade(config, "0006")
-        assert tablas(url_base_real) == TABLAS - {"devoluciones", "detalle_devolucion"}
+        assert tablas(url_base_real) == TABLAS - {
+            "alertas_stock",
+            "devoluciones",
+            "detalle_devolucion",
+        }
         assert fk not in claves_foraneas(url_base_real, "movimientos_inventario")
 
         command.upgrade(config, "head")
@@ -469,4 +477,29 @@ def test_bajar_la_migracion_0007_conserva_los_movimientos_de_devolucion(url_base
     finally:
         motor.dispose()
         command.downgrade(config, "base")
+        command.upgrade(config, "head")
+
+
+def test_la_migracion_0009_crea_alertas_stock_con_un_indice_unico_parcial(url_base_real):
+    config = config_alembic(url_base_real)
+    motor = create_engine(url_base_real)
+    try:
+        command.downgrade(config, "0008")
+        assert "alertas_stock" not in tablas(url_base_real)
+
+        command.upgrade(config, "head")
+        assert "alertas_stock" in tablas(url_base_real)
+        assert {"uq_alertas_stock_variante_abierta", "ix_alertas_stock_variante_id"} <= indices(
+            url_base_real, "alertas_stock"
+        )
+        with motor.connect() as conexion:
+            definicion = conexion.scalar(
+                text(
+                    "SELECT indexdef FROM pg_indexes "
+                    "WHERE indexname = 'uq_alertas_stock_variante_abierta'"
+                )
+            )
+        assert "UNIQUE" in definicion and "repuesta_en IS NULL" in definicion
+    finally:
+        motor.dispose()
         command.upgrade(config, "head")

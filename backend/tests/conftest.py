@@ -23,6 +23,7 @@ from app.dependencias import requiere_rol  # noqa: E402
 from app.main import app, crear_app  # noqa: E402
 from app.models import Rol, Usuario  # noqa: E402
 from app.seguridad import crear_token  # noqa: E402
+from app.services import alertas  # noqa: E402
 from app.services.usuarios import crear_usuario  # noqa: E402
 
 RAIZ_BACKEND = Path(__file__).resolve().parent.parent
@@ -81,11 +82,12 @@ def motor(url_base_real, _migrada):
             text(
                 "TRUNCATE usuarios, categorias, productos, variantes, movimientos_inventario, "
                 "proveedores, compras, detalle_compra, ventas, detalle_venta, promociones, "
-                "devoluciones, detalle_devolucion "
+                "devoluciones, detalle_devolucion, alertas_stock "
                 "RESTART IDENTITY CASCADE"
             )
         )
     yield motor
+    alertas.esperar_envios()  # ningún hilo de envío sigue usando la base al limpiarla
     motor.dispose()
 
 
@@ -247,6 +249,50 @@ def verificar_stock_igual_a_movimientos(motor) -> None:
         ).all()
     assert distintas == [], f"variantes con stock distinto de la suma: {distintas}"
     assert mal_acumulados == [], f"movimientos con stock_resultante mal calculado: {mal_acumulados}"
+
+
+# ---------- n8n falso: ninguna prueba envía un webhook real (RN-23) ----------
+
+
+class N8nFalso:
+    """Sustituye el envío HTTP del webhook. Guarda cada carga recibida.
+
+    `apagado = True` simula n8n apagado; `espera` (un `threading.Event`) detiene el envío hasta que
+    la prueba lo libere, para comprobar que la solicitud no espera a n8n.
+    """
+
+    def __init__(self) -> None:
+        self.cargas: list[dict] = []
+        self.secretos: list[str | None] = []
+        self.apagado = False
+        self.espera = None
+
+    def publicar(self, url, carga, secreto, timeout) -> None:
+        if self.espera is not None:
+            assert self.espera.wait(10), "la prueba no liberó el envío"
+        if self.apagado:
+            raise alertas.ErrorWebhook("no se pudo conectar con n8n", corte=True)
+        self.cargas.append(carga)
+        self.secretos.append(secreto)
+
+
+@pytest.fixture(autouse=True)
+def n8n(monkeypatch):
+    """Autouse: el envío real (`alertas.publicar`) queda sustituido en TODAS las pruebas.
+
+    Aunque el `.env` del equipo tenga `N8N_WEBHOOK_URL`, la configuración también se sustituye.
+    """
+    falso = N8nFalso()
+    monkeypatch.setattr(alertas, "publicar", falso.publicar)
+    monkeypatch.setattr(
+        alertas,
+        "configuracion",
+        lambda: alertas.ConfigWebhook("http://n8n.prueba.invalid/webhook/x", None, 1.0),
+    )
+    yield falso
+    if falso.espera is not None:
+        falso.espera.set()
+    alertas.esperar_envios()
 
 
 # ---------- Reloj inyectable (RN-17) ----------
