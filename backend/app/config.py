@@ -1,5 +1,6 @@
 """Configuración leída de variables de entorno (o del archivo .env)."""
 
+from decimal import Decimal
 from functools import lru_cache
 
 from pydantic import Field
@@ -21,6 +22,8 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(min_length=32, repr=False)
     # Duración de la sesión en minutos (RN-01: 60 por defecto).
     jwt_expira_minutos: int = Field(default=60, ge=1)
+    # Tasa de ITBMS en porcentaje (RN-12: 7.00 por defecto). Cada venta guarda la que usó (RN-13).
+    itbms_pct: Decimal = Field(default=Decimal("7.00"), ge=0, le=100, decimal_places=2)
 
 
 @lru_cache

@@ -178,7 +178,7 @@ Vigente: `activa AND fecha_inicio <= hoy AND hoy <= fecha_fin`. Índice en `(fec
 | cantidad | INTEGER | NN | CHECK `> 0` |
 | precio_unitario | NUMERIC(12,2) | NN | CHECK `>= 0`; congelado |
 | costo_unitario | NUMERIC(12,2) | NN | CHECK `>= 0`; congelado |
-| promocion_id | INTEGER | NULL | FK `promociones.id` |
+| promocion_id | INTEGER | NULL | FK `promociones.id` (la clave se agrega en el issue #8; hasta entonces es un `INTEGER` sin clave foránea) |
 | descuento_pct | NUMERIC(5,2) | NN | DEFAULT 0, CHECK `BETWEEN 0 AND 100` (porcentaje de la promoción) |
 | descuento_monto | NUMERIC(12,2) | NN | DEFAULT 0, CHECK `>= 0` (monto real tras el piso de costo) |
 | descuento_limitado | BOOLEAN | NN | DEFAULT false (RN-19) |
@@ -186,7 +186,7 @@ Vigente: `activa AND fecha_inicio <= hoy AND hoy <= fecha_fin`. Índice en `(fec
 | importe_neto | NUMERIC(12,2) | NN | CHECK `= importe_bruto - descuento_monto` |
 
 CHECK de tabla: `importe_neto >= costo_unitario * cantidad` (piso de costo, RN-19) y
-`descuento_monto = 0 OR promocion_id IS NOT NULL` (sin descuento manual, RN-14). UNIQUE `(venta_id, variante_id)`.
+`descuento_monto = 0 OR promocion_id IS NOT NULL` (sin descuento manual, RN-14). UNIQUE `(venta_id, variante_id)`. Índice en `variante_id` e índice en `ventas.fecha` (issue #7). Los CHECK de importes (`importe_bruto`, `importe_neto`, `base_imponible`, `total`) los calcula el servicio y los verifica la base; la migración `0005` los crea todos y deja `promocion_id` sin clave foránea (el issue #8 la agrega, como `compra_id` en el #6).
 
 ### devoluciones (M4, M6)
 
@@ -230,7 +230,7 @@ el servicio bloquea la fila de `detalle_venta` (`FOR UPDATE`) y compara con la s
 | compra_id | INTEGER | NULL | FK `compras.id` |
 | devolucion_id | INTEGER | NULL | FK `devoluciones.id` |
 
-Las tres claves foráneas de origen se agregan en la migración que crea cada tabla (#7 `ventas`, #6 `compras`, #9 `devoluciones`); mientras tanto son columnas `INTEGER` sin FK, pero con el CHECK de origen ya activo. `compra_id` ya tiene su FK (`ON DELETE RESTRICT`) desde la migración `0004` (issue #6); al bajar esa migración los movimientos conservan su `compra_id` sin FK. El servicio recorta el `motivo` y limita su largo a 200 caracteres.
+Las tres claves foráneas de origen se agregan en la migración que crea cada tabla (#7 `ventas`, #6 `compras`, #9 `devoluciones`); mientras tanto son columnas `INTEGER` sin FK, pero con el CHECK de origen ya activo. `compra_id` ya tiene su FK (`ON DELETE RESTRICT`) desde la migración `0004` (issue #6) y `venta_id` desde la `0005` (issue #7); al bajar esas migraciones los movimientos conservan su `compra_id` o `venta_id` sin FK. El servicio recorta el `motivo` y limita su largo a 200 caracteres.
 
 CHECK de signo: `tipo IN ('inventario_inicial','entrada_compra','devolucion') => cantidad > 0`;
 `tipo IN ('venta','ajuste_dano','ajuste_extravio') => cantidad < 0`; `ajuste_conteo` cualquiera.

@@ -62,9 +62,9 @@ class MovimientoInventario(Base):
     cantidad: Mapped[int]  # con signo
     stock_resultante: Mapped[int]
     motivo: Mapped[str] = mapped_column(Text)
-    # `venta_id` y `devolucion_id` no tienen clave foránea hasta que existan `ventas` y
-    # `devoluciones` (issues #7 y #9); `compra_id` la tiene desde la migración 0004 (issue #6).
-    venta_id: Mapped[int | None]
+    # `devolucion_id` no tiene clave foránea hasta que exista `devoluciones` (issue #9);
+    # `compra_id` la tiene desde la migración 0004 (#6) y `venta_id` desde la 0005 (#7).
+    venta_id: Mapped[int | None] = mapped_column(ForeignKey("ventas.id", ondelete="RESTRICT"))
     compra_id: Mapped[int | None] = mapped_column(ForeignKey("compras.id", ondelete="RESTRICT"))
     devolucion_id: Mapped[int | None]
 

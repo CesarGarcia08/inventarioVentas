@@ -5,12 +5,14 @@ from app.models.catalogo import Categoria, Producto, Variante
 from app.models.compras import Compra, DetalleCompra, Proveedor
 from app.models.inventario import MovimientoInventario, TipoMovimiento
 from app.models.usuario import Rol, Usuario
+from app.models.ventas import DetalleVenta, Venta
 
 __all__ = [
     "Base",
     "Categoria",
     "Compra",
     "DetalleCompra",
+    "DetalleVenta",
     "MovimientoInventario",
     "Producto",
     "Proveedor",
@@ -18,4 +20,5 @@ __all__ = [
     "TipoMovimiento",
     "Usuario",
     "Variante",
+    "Venta",
 ]
