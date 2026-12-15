@@ -114,6 +114,28 @@ def claves_foraneas(url: str, tabla: str) -> set[str]:
         motor.dispose()
 
 
+def indices(url: str, tabla: str) -> set[str]:
+    motor = create_engine(url)
+    try:
+        return {i["name"] for i in inspect(motor).get_indexes(tabla)}
+    finally:
+        motor.dispose()
+
+
+def test_la_migracion_0008_agrega_y_quita_el_indice_de_devoluciones_fecha(url_base_real):
+    config = config_alembic(url_base_real)
+    try:
+        command.downgrade(config, "0007")
+        assert "ix_devoluciones_fecha" not in indices(url_base_real, "devoluciones")
+        assert "ix_devoluciones_venta_id" in indices(url_base_real, "devoluciones")
+
+        command.upgrade(config, "head")
+        assert "ix_devoluciones_fecha" in indices(url_base_real, "devoluciones")
+        assert "ix_ventas_fecha" in indices(url_base_real, "ventas")
+    finally:
+        command.upgrade(config, "head")
+
+
 def test_la_migracion_0004_agrega_y_quita_la_clave_foranea_de_compra_id(url_base_real):
     config = config_alembic(url_base_real)
     fk = "fk_movimientos_inventario_compra_id_compras"

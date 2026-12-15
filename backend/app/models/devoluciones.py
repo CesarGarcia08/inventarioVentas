@@ -28,7 +28,9 @@ class Devolucion(Base):
     id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
     venta_id: Mapped[int] = mapped_column(ForeignKey("ventas.id", ondelete="RESTRICT"), index=True)
     usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="RESTRICT"))
-    fecha: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    fecha: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
     motivo: Mapped[str] = mapped_column(Text)
     # Los calcula el servicio (RN-15) con los valores congelados de la venta; la base los verifica.
     monto_base: Mapped[Decimal] = mapped_column(Numeric(12, 2))
