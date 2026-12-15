@@ -6,6 +6,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Added
 
+- Proveedores y compras: tablas `proveedores`, `compras` y `detalle_compra` con la clave foránea `movimientos_inventario.compra_id` (migración `0004`), `GET/POST /api/proveedores`, `PATCH /api/proveedores/{id}`, `GET/POST /api/compras` y `GET /api/compras/{id}`; la compra es atómica, aumenta el stock con un movimiento `entrada_compra` por artículo y no cambia el `precio_costo` del producto (issue #6).
 - Inventario: tabla `movimientos_inventario` (migración `0003`) con CHECK de signo, origen y motivo, servicio de inventario que es el único que cambia el stock (bloqueo `FOR UPDATE` en orden de id, varios artículos por llamada), `POST /api/inventario/ajustes`, `GET /api/inventario/movimientos` y `stock_inicial` al crear una variante (issue #5).
 - Catálogo: categorías, productos y variantes con migración `0002`, rutas de `api.md` sección 5, SKU normalizado, unicidad por índices, costo oculto al vendedor, filtros y paginación (issue #4).
 - Usuarios, sesión y roles: tabla `usuarios` con migración Alembic, contraseñas Argon2, JWT HS256, `POST /api/auth/login`, `GET /api/auth/yo`, dependencia de rol, formato de error global y comando `python -m app.crear_usuario` (issue #3).
@@ -17,5 +18,6 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Changed
 
+- Las ayudas de esquemas (`Entrada`, `Cambios`, `texto_obligatorio`, `texto_opcional`) y el filtro por días de Panamá (`condiciones_de_dias`) pasan a `schemas/comun.py` y `services/comun.py` para compartirlos entre módulos, sin cambiar el comportamiento de M2 ni M6 (issue #6).
 - `specs/api.md`: se agrega el código `METODO_NO_PERMITIDO` (405) y se aclaran las reglas de login, 422 y recarga del usuario; `specs/business-rules.md` (RN-01, RN-03) menciona el comando de alta (issue #3).
 - Reglas decididas por César: el descuento se limita al costo (RN-19), solo se devuelven prendas en buen estado (RN-16) y el vendedor ve todas las ventas sin costos (RN-02) (issue #21).

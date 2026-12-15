@@ -6,7 +6,16 @@ from decimal import Decimal
 from typing import Annotated
 
 from fastapi import Query
-from pydantic import AfterValidator, BeforeValidator, Field, PlainSerializer
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    PlainSerializer,
+    StringConstraints,
+    model_validator,
+)
 
 # Panamá no tiene horario de verano: es UTC-5 todo el año. Un desfase fijo evita depender de los
 # datos de zona horaria del sistema (`tzdata`), que en Windows no vienen incluidos.
@@ -72,3 +81,52 @@ FechaHoraSalida = Annotated[
     datetime,
     PlainSerializer(lambda f: f.astimezone(ZONA_PANAMA).isoformat(), return_type=str),
 ]
+
+
+# --- Cuerpos de entrada ---
+class Entrada(BaseModel):
+    """Base de los cuerpos de entrada: los campos desconocidos (como `stock`) dan 422."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class Cambios(Entrada):
+    """Base de los PATCH: solo se cambia lo que se envía.
+
+    Los campos se declaran con su tipo sin `None` y por defecto `None`: el valor por defecto
+    no se valida (campo ausente), pero un `null` enviado sí, y da 422. Un campo que sí admite
+    `null` (borra el texto) lo declara con `| None`. Qué campos llegaron lo dice `model_fields_set`.
+    """
+
+    @model_validator(mode="after")
+    def _al_menos_un_campo(self):
+        if not self.model_fields_set:
+            raise ValueError("Envía al menos un campo para modificar.")
+        return self
+
+
+# --- Textos ---
+def texto_obligatorio(largo_maximo: int):
+    """Texto obligatorio: sin espacios laterales, no vacío, con largo máximo y sin NUL."""
+    return Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=largo_maximo),
+        AfterValidator(sin_caracter_nulo),
+    ]
+
+
+def vacio_a_nada(valor: str) -> str | None:
+    return valor or None
+
+
+def texto_opcional(largo_maximo: int):
+    """Texto opcional: recortado, sin NUL y, si queda vacío, se guarda como `null`."""
+    return (
+        Annotated[
+            str,
+            StringConstraints(strip_whitespace=True, max_length=largo_maximo),
+            AfterValidator(sin_caracter_nulo),
+            AfterValidator(vacio_a_nada),
+        ]
+        | None
+    )

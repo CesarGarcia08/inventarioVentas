@@ -7,16 +7,16 @@ juntos o no se guarde nada.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.errores import ErrorApi, no_encontrado
 from app.models import MovimientoInventario, TipoMovimiento, Variante
-from app.schemas.comun import ID_MAXIMO, ZONA_PANAMA, sin_caracter_nulo
+from app.schemas.comun import ID_MAXIMO, sin_caracter_nulo
 from app.schemas.inventario import MOTIVO_MAXIMO, AjusteCrear
-from app.services.comun import id_posible
+from app.services.comun import condiciones_de_dias, id_posible
 
 _TIPO_DEL_AJUSTE = {
     "dano": TipoMovimiento.AJUSTE_DANO,
@@ -186,10 +186,6 @@ def ajustar_inventario(
     return aplicar_movimientos(sesion, usuario_id, [cambio])[0]
 
 
-def _inicio_del_dia(dia: date) -> datetime:
-    return datetime(dia.year, dia.month, dia.day, tzinfo=ZONA_PANAMA)
-
-
 def listar_movimientos(
     sesion: Session,
     *,
@@ -202,19 +198,13 @@ def listar_movimientos(
     tamano: int,
 ) -> tuple[list[MovimientoInventario], int]:
     """Más recientes primero (`id` descendente). `desde` y `hasta`: días de Panamá, inclusivos."""
-    if desde and hasta and desde > hasta:
-        raise _error_validacion("hasta", "No puede ser anterior a desde.")
-    condiciones = []
+    condiciones = condiciones_de_dias(MovimientoInventario.fecha, desde, hasta)
     if variante_id is not None:
         condiciones.append(MovimientoInventario.variante_id == variante_id)
     if tipo is not None:
         condiciones.append(MovimientoInventario.tipo == tipo.value)
     if usuario_id is not None:
         condiciones.append(MovimientoInventario.usuario_id == usuario_id)
-    if desde:
-        condiciones.append(MovimientoInventario.fecha >= _inicio_del_dia(desde))
-    if hasta and hasta < date.max:  # el 31/12/9999 no tiene "día siguiente": sin límite superior
-        condiciones.append(MovimientoInventario.fecha < _inicio_del_dia(hasta + timedelta(days=1)))
 
     total = sesion.scalar(
         select(func.count()).select_from(MovimientoInventario).where(*condiciones)

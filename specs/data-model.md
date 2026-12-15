@@ -109,6 +109,8 @@ Consulta de verificación para pruebas: variantes donde `stock <> COALESCE(SUM(c
 | email | VARCHAR(255) | NULL | |
 | activo | BOOLEAN | NN | DEFAULT true |
 
+El nombre no es único (decisión del issue #6).
+
 ### compras (M3)
 
 | Columna | Tipo | Nulo | Restricciones |
@@ -121,6 +123,8 @@ Consulta de verificación para pruebas: variantes donde `stock <> COALESCE(SUM(c
 | notas | TEXT | NULL | |
 | total | NUMERIC(12,2) | NN | CHECK `>= 0`; = suma de `cantidad × costo_unitario` |
 
+Índices en `proveedor_id` y `fecha` (issue #6). La suma del `total` no se expresa como `CHECK` (cruza tablas): la calcula el servicio al crear la compra, que no se edita. `numero_documento` no es único.
+
 ### detalle_compra (M3)
 
 | Columna | Tipo | Nulo | Restricciones |
@@ -131,7 +135,7 @@ Consulta de verificación para pruebas: variantes donde `stock <> COALESCE(SUM(c
 | cantidad | INTEGER | NN | CHECK `> 0` |
 | costo_unitario | NUMERIC(12,2) | NN | CHECK `>= 0` |
 
-UNIQUE `(compra_id, variante_id)`.
+UNIQUE `(compra_id, variante_id)`. Índice en `variante_id` (issue #6).
 
 ### promociones (M5)
 
@@ -226,7 +230,7 @@ el servicio bloquea la fila de `detalle_venta` (`FOR UPDATE`) y compara con la s
 | compra_id | INTEGER | NULL | FK `compras.id` |
 | devolucion_id | INTEGER | NULL | FK `devoluciones.id` |
 
-Las tres claves foráneas de origen se agregan en la migración que crea cada tabla (#7 `ventas`, #6 `compras`, #9 `devoluciones`); mientras tanto son columnas `INTEGER` sin FK, pero con el CHECK de origen ya activo. El servicio recorta el `motivo` y limita su largo a 200 caracteres.
+Las tres claves foráneas de origen se agregan en la migración que crea cada tabla (#7 `ventas`, #6 `compras`, #9 `devoluciones`); mientras tanto son columnas `INTEGER` sin FK, pero con el CHECK de origen ya activo. `compra_id` ya tiene su FK (`ON DELETE RESTRICT`) desde la migración `0004` (issue #6); al bajar esa migración los movimientos conservan su `compra_id` sin FK. El servicio recorta el `motivo` y limita su largo a 200 caracteres.
 
 CHECK de signo: `tipo IN ('inventario_inicial','entrada_compra','devolucion') => cantidad > 0`;
 `tipo IN ('venta','ajuste_dano','ajuste_extravio') => cantidad < 0`; `ajuste_conteo` cualquiera.
