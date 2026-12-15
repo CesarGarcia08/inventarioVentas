@@ -11,8 +11,9 @@
 --
 -- Permisos: SELECT tabla por tabla, solo las que usan las cinco herramientas. NO se usa
 -- `GRANT ... ON ALL TABLES`: daría acceso a `usuarios` (correos y hashes de contraseña). Si una
--- herramienta nueva necesita otra tabla (por ejemplo `alertas_stock`, del issue #11), hay que
--- agregar aquí su propio GRANT y volver a correr el script.
+-- herramienta nueva necesita otra tabla, hay que agregar aquí su propio GRANT y volver a correr el
+-- script. `alertas_stock` (issue #11) NO se concede a propósito: ninguna herramienta la usa (`stock_bajo`
+-- lee `variantes`), y las alertas las lee el administrador por `GET /api/alertas-stock`.
 
 DO $$
 BEGIN

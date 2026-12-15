@@ -1,7 +1,11 @@
 """Productos: alta, edición, precios, desactivación, visibilidad del costo y listados."""
 
+import threading
+
 import pytest
 from sqlalchemy import event, text
+
+from app.services import alertas
 
 # ---------- Alta y validación ----------
 
@@ -614,8 +618,12 @@ def test_categoria_inexistente_como_filtro_da_lista_vacia(api, admin, crear_prod
 def contar_selects(motor, accion):
     """Cuántos SELECT corre `accion()` contra la base."""
     consultas = []
+    alertas.esperar_envios()  # los envíos de alertas anteriores no deben mezclarse con la cuenta
 
     def registrar(conexion, cursor, sentencia, *resto):
+        # El hilo que envía el webhook (RN-23) corre aparte de la solicitud: no cuenta.
+        if threading.current_thread().name.startswith("alertas-n8n"):
+            return
         if sentencia.lstrip().upper().startswith("SELECT"):
             consultas.append(sentencia)
 

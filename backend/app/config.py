@@ -3,7 +3,7 @@
 from decimal import Decimal
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +24,15 @@ class Settings(BaseSettings):
     jwt_expira_minutos: int = Field(default=60, ge=1)
     # Tasa de ITBMS en porcentaje (RN-12: 7.00 por defecto). Cada venta guarda la que usó (RN-13).
     itbms_pct: Decimal = Field(default=Decimal("7.00"), ge=0, le=100, decimal_places=2)
+
+    # Webhook de n8n para las alertas de stock bajo (RN-23). Sin URL, la alerta queda `fallida`
+    # con un motivo claro y todo lo demás funciona.
+    # Ejemplo: http://localhost:5678/webhook/percha-stock-bajo
+    n8n_webhook_url: str | None = None
+    # Secreto compartido opcional: se envía en la cabecera `X-Percha-Secreto`.
+    n8n_webhook_secreto: SecretStr | None = Field(default=None, repr=False)
+    # Tiempo límite del envío, en segundos (corto: no debe colgar nada).
+    n8n_timeout_segundos: float = Field(default=3.0, gt=0, le=30)
 
     # --- Asistente de IA (RN-26). Todo es opcional: sin Ollama o sin MCP el asistente da 503 y el
     # resto de la API sigue funcionando. ---

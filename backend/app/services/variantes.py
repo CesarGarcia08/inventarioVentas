@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, contains_eager, joinedload
 from app.errores import ErrorApi, no_encontrado
 from app.models import Producto, TipoMovimiento, Variante
 from app.schemas.catalogo import VarianteCambios, VarianteCrear
-from app.services import inventario
+from app.services import alertas, inventario
 from app.services.comun import contiene, id_posible
 
 _INDICE_SKU = "uq_variantes_sku"
@@ -127,8 +127,12 @@ def actualizar_variante(sesion: Session, variante_id: int, datos: VarianteCambio
     )
     if variante is None:
         raise no_encontrado("variante", variante_id)
+    minimo_anterior = variante.stock_minimo
     for campo, valor in datos.model_dump(exclude_unset=True).items():
         setattr(variante, campo, valor)
     _enviar(sesion, variante.sku, variante_id)
+    if variante.stock_minimo != minimo_anterior:
+        # RN-23: cambiar el mínimo re-evalúa la alerta, con la variante ya bloqueada.
+        alertas.evaluar(sesion, [variante])
     sesion.commit()
     return variante
