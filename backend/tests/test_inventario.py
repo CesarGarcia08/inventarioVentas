@@ -485,7 +485,16 @@ def insertar(
 
 @pytest.fixture
 def base_con_variante(motor, variante):
-    """La base de pruebas con la variante 1 y el usuario 1 ya creados."""
+    """La base de pruebas con la variante 1, el usuario 1 y la compra 1 ya creadas.
+
+    La compra existe para que `compra_id = 1` pase la clave foránea (migración 0004) y las filas
+    inválidas fallen por el CHECK de origen que se quiere probar, no por la clave foránea.
+    """
+    with motor.begin() as conexion:
+        conexion.execute(text("INSERT INTO proveedores (nombre) VALUES ('P')"))
+        conexion.execute(
+            text("INSERT INTO compras (proveedor_id, usuario_id, total) VALUES (1, 1, 0)")
+        )
     return motor
 
 
@@ -523,7 +532,7 @@ def test_la_base_rechaza_movimientos_invalidos(base_con_variante):
 
 FILAS_VALIDAS = [
     {"tipo": "venta", "cantidad": -1, "venta_id": 7},
-    {"tipo": "entrada_compra", "cantidad": 1, "compra_id": 7},
+    {"tipo": "entrada_compra", "cantidad": 1, "compra_id": 1},
     {"tipo": "devolucion", "cantidad": 1, "devolucion_id": 7},
     {"tipo": "ajuste_conteo", "cantidad": 3},
     {"tipo": "ajuste_conteo", "cantidad": -3},

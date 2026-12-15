@@ -8,7 +8,7 @@ Sistema web de inventario y ventas para una tienda de ropa pequeña (Percha). Pr
 
 ## Estado
 
-Backend con FastAPI, PostgreSQL (SQLAlchemy y Alembic), usuarios con contraseñas Argon2, sesión con JWT, roles `administrador` y `vendedor` (`POST /api/auth/login`, `GET /api/auth/yo`), catálogo de categorías, productos y variantes (`/api/categorias`, `/api/productos`, `/api/variantes`), inventario con ajustes por daño, extravío o conteo físico y la lista de movimientos (`POST /api/inventario/ajustes`, `GET /api/inventario/movimientos`, y `stock_inicial` al crear una variante) y `GET /api/salud`. El frontend React muestra el estado de la API y de PostgreSQL. Los demás módulos de negocio (compras, ventas, etc.) llegan en los siguientes issues.
+Backend con FastAPI, PostgreSQL (SQLAlchemy y Alembic), usuarios con contraseñas Argon2, sesión con JWT, roles `administrador` y `vendedor` (`POST /api/auth/login`, `GET /api/auth/yo`), catálogo de categorías, productos y variantes (`/api/categorias`, `/api/productos`, `/api/variantes`), inventario con ajustes por daño, extravío o conteo físico y la lista de movimientos (`POST /api/inventario/ajustes`, `GET /api/inventario/movimientos`, y `stock_inicial` al crear una variante), proveedores y compras que aumentan el stock de forma atómica (`/api/proveedores`, `/api/compras`) y `GET /api/salud`. El frontend React muestra el estado de la API y de PostgreSQL. Los demás módulos de negocio (ventas, devoluciones, etc.) llegan en los siguientes issues.
 
 ## Requisitos
 

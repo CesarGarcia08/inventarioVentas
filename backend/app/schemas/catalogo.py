@@ -13,25 +13,19 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
-    model_validator,
 )
 
 from app.schemas.comun import (
+    Cambios,
     DineroEntrada,
     DineroSalida,
     EnteroNoNegativo,
+    Entrada,
     IdEntrada,
     sin_caracter_nulo,
+    texto_obligatorio,
+    vacio_a_nada,
 )
-
-
-def _texto(largo_maximo: int):
-    """Texto obligatorio: sin espacios laterales, no vacío, con largo máximo y sin NUL."""
-    return Annotated[
-        str,
-        StringConstraints(strip_whitespace=True, min_length=1, max_length=largo_maximo),
-        AfterValidator(sin_caracter_nulo),
-    ]
 
 
 def _normalizar_sku(valor: object) -> object:
@@ -39,14 +33,10 @@ def _normalizar_sku(valor: object) -> object:
     return valor.strip().upper() if isinstance(valor, str) else valor
 
 
-def _vacio_a_nada(valor: str) -> str | None:
-    return valor or None
-
-
-NombreCategoria = _texto(80)
-NombreProducto = _texto(150)
-Talla = _texto(20)
-Color = _texto(30)
+NombreCategoria = texto_obligatorio(80)
+NombreProducto = texto_obligatorio(150)
+Talla = texto_obligatorio(20)
+Color = texto_obligatorio(30)
 Sku = Annotated[
     str,
     BeforeValidator(_normalizar_sku),
@@ -58,7 +48,7 @@ Descripcion = (
         str,
         StringConstraints(strip_whitespace=True, max_length=2000),
         AfterValidator(sin_caracter_nulo),
-        AfterValidator(_vacio_a_nada),
+        AfterValidator(vacio_a_nada),
     ]
     | None
 )
@@ -66,37 +56,18 @@ PrecioCosto = Annotated[DineroEntrada, Field(ge=0)]
 PrecioVenta = Annotated[DineroEntrada, Field(gt=0)]
 
 
-class _Entrada(BaseModel):
-    model_config = ConfigDict(extra="forbid")  # campos desconocidos (como `stock`): 422
-
-
-class _Cambios(_Entrada):
-    """Base de los PATCH: solo se cambia lo que se envía.
-
-    Los campos se declaran con su tipo sin `None` y por defecto `None`: el valor por defecto
-    no se valida (campo ausente), pero un `null` enviado sí, y da 422. Solo `descripcion`
-    admite `null` (borra el texto). Qué campos llegaron lo dice `model_fields_set`.
-    """
-
-    @model_validator(mode="after")
-    def _al_menos_un_campo(self):
-        if not self.model_fields_set:
-            raise ValueError("Envía al menos un campo para modificar.")
-        return self
-
-
 # ---------- Entrada ----------
 
 
-class CategoriaCrear(_Entrada):
+class CategoriaCrear(Entrada):
     nombre: NombreCategoria
 
 
-class CategoriaCambios(_Cambios):
+class CategoriaCambios(Cambios):
     nombre: NombreCategoria = None
 
 
-class ProductoCrear(_Entrada):
+class ProductoCrear(Entrada):
     nombre: NombreProducto
     descripcion: Descripcion = None
     categoria_id: IdEntrada
@@ -104,7 +75,7 @@ class ProductoCrear(_Entrada):
     precio_venta: PrecioVenta
 
 
-class ProductoCambios(_Cambios):
+class ProductoCambios(Cambios):
     nombre: NombreProducto = None
     descripcion: Descripcion = None
     categoria_id: IdEntrada = None
@@ -113,7 +84,7 @@ class ProductoCambios(_Cambios):
     activo: Annotated[bool, Field(strict=True)] = None
 
 
-class VarianteCrear(_Entrada):
+class VarianteCrear(Entrada):
     # No hay `stock`: solo cambia con movimientos. `stock_inicial` crea el primero (RN-07).
     sku: Sku
     talla: Talla
@@ -122,7 +93,7 @@ class VarianteCrear(_Entrada):
     stock_inicial: EnteroNoNegativo = 0
 
 
-class VarianteCambios(_Cambios):
+class VarianteCambios(Cambios):
     sku: Sku = None
     talla: Talla = None
     color: Color = None

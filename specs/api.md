@@ -144,8 +144,9 @@ Objeto:
 
 ## 6. M3 Proveedores y compras (solo ADM)
 
-- `GET /api/proveedores?activo=`; `POST /api/proveedores` `{nombre, contacto?, telefono?, email?}` -> `201`; `PATCH /api/proveedores/{id}` (incluye `activo`).
+- `GET /api/proveedores?activo=&pagina=&tamano=`; `POST /api/proveedores` `{nombre, contacto?, telefono?, email?}` -> `201`; `PATCH /api/proveedores/{id}` (incluye `activo`).
  Objeto: `{"id": 2, "nombre": "Textiles del Istmo", "contacto": null, "telefono": null, "email": null, "activo": true}`
+ Reglas (decididas en el issue #6, la spec no las fijaba): el listado es paginado (convención de la sección 1), ordenado por nombre sin distinguir mayúsculas y luego por id; `nombre` de 1 a 150 caracteres, `contacto` hasta 100, `telefono` hasta 30 y `email` hasta 255 (el correo no se valida más allá del largo). Los textos se recortan y no admiten carácter nulo ni sustitutos sueltos (como en M2); un dato opcional en blanco se guarda como `null`. El nombre **no** es único. El `POST` no acepta `activo` (nace activo). En el `PATCH` (mismas reglas que en M2: solo cambia lo enviado, `{}` y campos desconocidos dan 422) un `null` en `contacto`, `telefono` o `email` borra el dato; en `nombre` y `activo` da 422. Un proveedor inexistente da 404 `NO_ENCONTRADO` (`detalle: {"recurso": "proveedor", "id": n}`). No hay `DELETE` ni `GET /api/proveedores/{id}`.
 - `POST /api/compras`:
 ```json
 {"proveedor_id": 2, "numero_documento": "F-0091", "notas": null,
@@ -158,7 +159,18 @@ Objeto:
  "articulos": [{"variante_id": 31, "sku": "JEAN-32-NEG", "cantidad": 10, "costo_unitario": "22.00"}]}
 ```
 Genera un movimiento `entrada_compra` por artículo (RN-10). Atómica. Errores: 404 `NO_ENCONTRADO` (proveedor o variante), 422 (`cantidad <= 0`, variante repetida).
-- `GET /api/compras?proveedor_id=&desde=&hasta=` (paginado) y `GET /api/compras/{id}`.
+- `GET /api/compras?proveedor_id=&desde=&hasta=&pagina=&tamano=` (paginado) y `GET /api/compras/{id}`.
+
+Reglas de las compras (decididas en el issue #6, la spec no las fijaba):
+
+- **Cuerpo:** `proveedor_id` e ids de variante son enteros JSON de 1 a 2 147 483 647; `cantidad`, entero de 1 a 2 147 483 647; `costo_unitario`, dinero como **texto** con hasta 2 decimales y 10 dígitos enteros, `>= 0` (el 0 es válido); `numero_documento` hasta 50 caracteres y `notas` hasta 2000, ambos opcionales, recortados, sin carácter nulo y `null` si quedan en blanco; `articulos` lleva de 1 a 200 artículos (el tope evita una consulta y un bloqueo enormes). Campos desconocidos, también dentro de un artículo (como `total` o `subtotal`): 422. El `total` lo calcula el servidor y nunca se recibe.
+- **422 (`VALIDACION_FALLIDA`)** además de los casos de arriba: variante repetida (campo `articulos`), un `total` que no cabe en `NUMERIC(12,2)` (campo `articulos`) o un stock resultante mayor a 2 147 483 647. El rol se revisa antes que el cuerpo (un vendedor con un cuerpo inválido recibe 403).
+- **404:** se informa primero el proveedor y luego la primera variante inexistente (por id); `detalle: {"recurso": "proveedor" | "variante" | "compra", "id": n}`. Un id fuera del rango de INTEGER en la ruta es 404 (como en M2).
+- **Proveedor inactivo y producto inactivo:** ambos admiten compras. Desactivar un proveedor solo lo oculta al elegir proveedor en compras nuevas de la interfaz; no anula su historial ni impide registrar una factura suya que llegó tarde. Es el mismo criterio de RN-08 para productos y variantes (la spec no lo prohíbe).
+- **Movimientos:** el `motivo` de cada `entrada_compra` es `"Compra #<id>"`, con la compra como origen y el administrador que la registra como usuario. El orden de `articulos` en la respuesta es el enviado.
+- **`numero_documento`** no es único: la spec no lo pide y rechazar un documento repetido impediría registrar una compra real mal digitada.
+- **Listado:** ordenado por `id` descendente (más reciente primero; como en M6). Las filas llevan los mismos campos que el detalle **menos `articulos`**, que solo trae `GET /api/compras/{id}`. `desde` y `hasta` son días de `America/Panama` inclusivos (como en M6); `desde > hasta` da 422 (campo `hasta`). `proveedor_id` inexistente da lista vacía. Los ids y la paginación fuera de rango dan 422.
+- No hay rutas para editar o borrar compras: `PUT`, `PATCH` y `DELETE` dan 405 `METODO_NO_PERMITIDO`.
 
 ## 7. M4 Ventas y devoluciones
 

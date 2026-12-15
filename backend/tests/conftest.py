@@ -77,7 +77,8 @@ def motor(url_base_real, _migrada):
         # CASCADE: las tablas de los próximos issues que apunten a estas también quedan vacías.
         conexion.execute(
             text(
-                "TRUNCATE usuarios, categorias, productos, variantes, movimientos_inventario "
+                "TRUNCATE usuarios, categorias, productos, variantes, movimientos_inventario, "
+                "proveedores, compras, detalle_compra "
                 "RESTART IDENTITY CASCADE"
             )
         )
