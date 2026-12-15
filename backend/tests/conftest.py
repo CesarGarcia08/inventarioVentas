@@ -76,7 +76,10 @@ def motor(url_base_real, _migrada):
     with motor.begin() as conexion:
         # CASCADE: las tablas de los próximos issues que apunten a estas también quedan vacías.
         conexion.execute(
-            text("TRUNCATE usuarios, categorias, productos, variantes RESTART IDENTITY CASCADE")
+            text(
+                "TRUNCATE usuarios, categorias, productos, variantes, movimientos_inventario "
+                "RESTART IDENTITY CASCADE"
+            )
         )
     yield motor
     motor.dispose()
@@ -204,3 +207,27 @@ def crear_variante(api, admin):
         return respuesta.json()
 
     return crear
+
+
+def verificar_stock_igual_a_movimientos(motor) -> None:
+    """Invariante de RN-20 (data-model.md): `stock = SUM(movimientos)` en cada variante.
+
+    También revisa que el `stock_resultante` de cada movimiento sea la suma acumulada hasta él.
+    """
+    with motor.connect() as conexion:
+        distintas = conexion.execute(
+            text(
+                "SELECT v.id FROM variantes v LEFT JOIN movimientos_inventario m "
+                "ON m.variante_id = v.id GROUP BY v.id, v.stock "
+                "HAVING v.stock <> COALESCE(SUM(m.cantidad), 0)"
+            )
+        ).all()
+        mal_acumulados = conexion.execute(
+            text(
+                "SELECT id FROM (SELECT id, stock_resultante, SUM(cantidad) OVER "
+                "(PARTITION BY variante_id ORDER BY id) AS acumulado "
+                "FROM movimientos_inventario) t WHERE stock_resultante <> acumulado"
+            )
+        ).all()
+    assert distintas == [], f"variantes con stock distinto de la suma: {distintas}"
+    assert mal_acumulados == [], f"movimientos con stock_resultante mal calculado: {mal_acumulados}"

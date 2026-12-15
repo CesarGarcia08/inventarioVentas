@@ -8,7 +8,7 @@ Sistema web de inventario y ventas para una tienda de ropa pequeña (Percha). Pr
 
 ## Estado
 
-Backend con FastAPI, PostgreSQL (SQLAlchemy y Alembic), usuarios con contraseñas Argon2, sesión con JWT, roles `administrador` y `vendedor` (`POST /api/auth/login`, `GET /api/auth/yo`), catálogo de categorías, productos y variantes (`/api/categorias`, `/api/productos`, `/api/variantes`) y `GET /api/salud`. El frontend React muestra el estado de la API y de PostgreSQL. Los demás módulos de negocio (inventario, ventas, etc.) llegan en los siguientes issues.
+Backend con FastAPI, PostgreSQL (SQLAlchemy y Alembic), usuarios con contraseñas Argon2, sesión con JWT, roles `administrador` y `vendedor` (`POST /api/auth/login`, `GET /api/auth/yo`), catálogo de categorías, productos y variantes (`/api/categorias`, `/api/productos`, `/api/variantes`), inventario con ajustes por daño, extravío o conteo físico y la lista de movimientos (`POST /api/inventario/ajustes`, `GET /api/inventario/movimientos`, y `stock_inicial` al crear una variante) y `GET /api/salud`. El frontend React muestra el estado de la API y de PostgreSQL. Los demás módulos de negocio (compras, ventas, etc.) llegan en los siguientes issues.
 
 ## Requisitos
 
@@ -39,9 +39,11 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```powershell
 cd backend
 uv sync
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload
+uv run python -m alembic upgrade head
+uv run python -m uvicorn app.main:app --reload
 ```
+
+Se usa `python -m` porque el Control de aplicaciones de Windows puede bloquear los lanzadores `.exe` que genera `uv`.
 
 `alembic upgrade head` crea o actualiza las tablas en la base de `DATABASE_URL`. Repítelo después de cada cambio de modelos.
 

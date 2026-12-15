@@ -130,7 +130,9 @@ def test_dos_variantes_a_la_vez_se_traducen_al_codigo_correcto(motor, sku, talla
     resultado = _competir(
         motor,
         lambda s: s.add(Variante(producto_id=1, sku="A-1", talla="M", color="rojo")),
-        lambda s: variantes.crear_variante(s, 1, VarianteCrear(sku=sku, talla=talla, color="ROJO")),
+        lambda s: variantes.crear_variante(
+            s, 1, VarianteCrear(sku=sku, talla=talla, color="ROJO"), usuario_id=1
+        ),
     )
 
     assert resultado == {"codigo": esperado, "sesion_util": True}

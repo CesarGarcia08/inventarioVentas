@@ -114,11 +114,12 @@ class ProductoCambios(_Cambios):
 
 
 class VarianteCrear(_Entrada):
-    # No hay `stock` ni `stock_inicial`: el stock empieza en 0 y solo cambia con movimientos.
+    # No hay `stock`: solo cambia con movimientos. `stock_inicial` crea el primero (RN-07).
     sku: Sku
     talla: Talla
     color: Color
     stock_minimo: EnteroNoNegativo = 0
+    stock_inicial: EnteroNoNegativo = 0
 
 
 class VarianteCambios(_Cambios):

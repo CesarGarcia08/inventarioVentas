@@ -180,8 +180,8 @@ Limitar en vez de rechazar es decisión de César, 13/12/2026. Fuga residual con
 **RN-20 Todo cambio de stock es un movimiento.** Toda entrada, venta, devolución o ajuste crea un movimiento con
 `variante`, `tipo`, `cantidad` con signo, `stock_resultante`, **usuario**, **motivo** (texto no vacío) y su
 **origen**: `venta_id`, `compra_id` o `devolucion_id` según el tipo. El stock de una variante es siempre igual a la
-suma de sus movimientos. Los movimientos no se editan ni se borran (la API no ofrece rutas para ello). Un único servicio de inventario cambia el stock;
-ningún otro código lo toca. **[Propuesta]** salvo el registro con usuario y motivo.
+suma de sus movimientos. Los movimientos no se editan ni se borran (la API no ofrece rutas para ello). Un único servicio de inventario (`app/services/inventario.py`) cambia el stock;
+ningún otro código lo toca. El servicio no confirma la transacción: la confirma quien lo llama (compra, venta, devolución o ajuste), para que documento y movimientos se guarden juntos. Una misma llamada no repite variantes (422). **[Propuesta]** salvo el registro con usuario y motivo.
 
 | Tipo | Signo | Origen obligatorio |
 |---|---|---|
@@ -195,12 +195,12 @@ ningún otro código lo toca. **[Propuesta]** salvo el registro con usuario y mo
 
 **RN-21 Ajustes y conteo físico.** El administrador ajusta por prenda dañada o extraviada (cantidad > 0, se resta)
 o por conteo físico: informa `stock_contado` y el sistema registra `ajuste_conteo` por la diferencia
-`stock_contado − stock_actual` con su motivo. Sin diferencia: 422 `SIN_DIFERENCIA`. **[Propuesta]** el conteo.
+`stock_contado − stock_actual` con su motivo. Sin diferencia: 422 `SIN_DIFERENCIA`. La diferencia se calcula con el stock ya bloqueado (RN-22). **[Propuesta]** el conteo.
 
 **RN-22 Stock nunca negativo y concurrencia.** El stock nunca es negativo (`CHECK` en la base). Las operaciones que
 descuentan stock bloquean las variantes afectadas (`SELECT ... FOR UPDATE`, en orden de `id` para evitar bloqueos
 cruzados) dentro de la transacción; si dos ventas compiten por la última unidad, una se completa y la otra recibe
-409 `STOCK_INSUFICIENTE`. **[Propuesta]**
+409 `STOCK_INSUFICIENTE`, que lista todos los artículos faltantes sin cambiar ninguno. Un stock resultante mayor a 2 147 483 647 se rechaza con 422. **[Propuesta]**
 
 ## M7. Alertas y reportes
 

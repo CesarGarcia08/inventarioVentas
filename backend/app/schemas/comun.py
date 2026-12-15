@@ -1,11 +1,16 @@
 """Piezas compartidas por los esquemas de entrada y salida."""
 
 import re
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Annotated
 
 from fastapi import Query
 from pydantic import AfterValidator, BeforeValidator, Field, PlainSerializer
+
+# Panamá no tiene horario de verano: es UTC-5 todo el año. Un desfase fijo evita depender de los
+# datos de zona horaria del sistema (`tzdata`), que en Windows no vienen incluidos.
+ZONA_PANAMA = timezone(timedelta(hours=-5), "America/Panama")
 
 ID_MAXIMO = 2_147_483_647  # el mayor valor de un INTEGER de PostgreSQL
 MAXIMO_PAGINA = 1_000_000  # evita desbordar el OFFSET de la consulta
@@ -59,3 +64,11 @@ def _a_dinero(valor: object) -> Decimal:
 DineroEntrada = Annotated[Decimal, BeforeValidator(_a_dinero)]
 # Sale como texto con 2 decimales.
 DineroSalida = Annotated[Decimal, PlainSerializer(lambda d: f"{d:.2f}", return_type=str)]
+
+
+# --- Marcas de tiempo ---
+# Se guardan en UTC y salen en hora de Panamá: "2026-12-14T15:30:00-05:00".
+FechaHoraSalida = Annotated[
+    datetime,
+    PlainSerializer(lambda f: f.astimezone(ZONA_PANAMA).isoformat(), return_type=str),
+]
