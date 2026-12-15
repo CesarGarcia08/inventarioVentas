@@ -279,4 +279,4 @@ garantiza que **no se repita hasta reponer** (RN-23).
 | SKU único y combinación única (RN-04, RN-05) | UNIQUE en `variantes` |
 | Alerta no repetida hasta reponer (RN-23) | UNIQUE parcial en `alertas_stock` |
 | Devolución parcial y acumulada (RN-15) | `detalle_devolucion` ligado a `detalle_venta`, bloqueo y suma en el servicio |
-| MCP sin acceso a usuarios (RN-25) | Rol `mcp_lector` **[Propuesta]** con `SELECT` en todas las tablas salvo `usuarios`; sin `INSERT/UPDATE/DELETE` |
+| MCP sin acceso a usuarios (RN-25) | Rol `mcp_lector` **[Propuesta]** con `SELECT` solo en las tablas que leen las herramientas (`categorias`, `productos`, `variantes`, `ventas`, `detalle_venta`, `devoluciones`, `detalle_devolucion`), concedido tabla por tabla en `mcp_server/sql/crear_rol_mcp_lector.sql`; sin `usuarios` ni `INSERT/UPDATE/DELETE`. Una tabla nueva (por ejemplo `alertas_stock`) necesita su propio `GRANT` |

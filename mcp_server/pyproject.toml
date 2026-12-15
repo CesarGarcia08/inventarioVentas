@@ -1,0 +1,43 @@
+[project]
+name = "percha-mcp"
+version = "0.1.0"
+description = "Servidor MCP de solo lectura de Percha (consultas de inventario y ventas)"
+requires-python = ">=3.12"
+# Las dependencias del backend se repiten aquí porque el servidor importa `app.services.reportes`,
+# `app.models` y `app.schemas.reportes` directamente desde ../backend (ver percha_mcp/__init__.py).
+dependencies = [
+    "fastapi>=0.168.0",
+    "mcp>=2,<3",
+    "psycopg[binary]>=3.3.10",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2",
+]
+
+[dependency-groups]
+dev = [
+    "alembic>=1.20.1",
+    "httpx2>=2.18.1",
+    "pwdlib[argon2]>=0.4.2",
+    "pyjwt>=2.15.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "../backend"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = []
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["percha_mcp", "app"]
+
+# Mismo SQLAlchemy en Python puro que el backend (el Control de aplicaciones de Windows bloquea
+# los archivos compilados del paquete normal). Para actualizarla hay que cambiar también esta URL.
+[tool.uv.sources]
+sqlalchemy = { url = "https://files.pythonhosted.org/packages/1d/b2/f7d6a749946b0e032f322f2fa8088084717b5a1aa75432bd9496f2f58518/sqlalchemy-2.1.10-py3-none-any.whl" }

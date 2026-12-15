@@ -40,7 +40,7 @@ flowchart TD
 | n8n | n8n | Recibe el webhook de stock bajo y avisa al administrador. No lee ni escribe en la base. | M7 |
 | Notificación | Correo (decisión de César; el diagrama permitía Telegram o correo). La credencial SMTP vive solo en n8n, nunca en el repositorio. | Aviso al administrador. | M7 |
 | Agente de IA | Ollama con `qwen3:4b`, cliente MCP. **[Propuesta]** código en `backend/app/agent/` | Convierte la pregunta del administrador en llamadas a herramientas MCP y redacta la respuesta solo con esos datos. | M8 |
-| Servidor MCP | Python y uv, proceso aparte | Expone `consultar_stock`, `stock_bajo`, `ventas_por_periodo`, `mas_vendidos` y `valor_inventario`. Se conecta con un usuario de PostgreSQL de solo lectura **[Propuesta]** sin acceso a `usuarios`. | M8 |
+| Servidor MCP | Python y uv, proceso aparte (`mcp_server/`, SDK oficial `mcp`, transporte stdio) | Expone `consultar_stock`, `stock_bajo`, `ventas_por_periodo`, `mas_vendidos` y `valor_inventario`. Se conecta con un usuario de PostgreSQL de solo lectura **[Propuesta]** sin acceso a `usuarios`. | M8 |
 
 Reglas de la arquitectura:
 

@@ -235,7 +235,7 @@ cruzados) dentro de la transacción; si dos ventas compiten por la última unida
 `ventas_por_periodo`, `mas_vendidos` y `valor_inventario`. Se conecta con un usuario de PostgreSQL propio **[Propuesta]**
 con permiso solo de `SELECT` y **sin acceso a la tabla `usuarios`**; un intento de escritura lo rechaza la base de
 datos. `mas_vendidos` filtra por categoría y período y agrupa por producto o por talla **[Propuesta]**. Sus
-resultados coinciden con los de los reportes (RN-24).
+resultados coinciden con los de los reportes (RN-24). El rol lo crea un administrador de PostgreSQL con un script SQL sin contraseña (`mcp_server/sql/crear_rol_mcp_lector.sql`), con `SELECT` concedido tabla por tabla; la conexión del MCP es `MCP_DATABASE_URL`, nunca `DATABASE_URL`. Detalles en `api.md`, sección 11.
 
 **RN-26 Agente.** El chat es solo para el administrador. Las respuestas se basan únicamente en datos obtenidos por
 MCP. El agente no tiene herramientas de escritura ni de acceso a archivos o red. Todo texto que viene de la base
