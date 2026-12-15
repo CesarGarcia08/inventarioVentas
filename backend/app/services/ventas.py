@@ -12,11 +12,20 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
+from app import reloj
 from app.config import get_settings
 from app.errores import ErrorApi, no_encontrado
-from app.models import DetalleVenta, Producto, TipoMovimiento, Usuario, Variante, Venta
+from app.models import (
+    DetalleVenta,
+    Producto,
+    Promocion,
+    TipoMovimiento,
+    Usuario,
+    Variante,
+    Venta,
+)
 from app.schemas.ventas import VentaCrear
-from app.services import inventario
+from app.services import inventario, promociones
 from app.services.comun import condiciones_de_dias, id_posible
 
 # Lo más grande que cabe en `NUMERIC(12,2)`.
@@ -83,7 +92,7 @@ def tasa_itbms() -> Decimal:
     return get_settings().itbms_pct
 
 
-# ---------- Promociones (issue #8) ----------
+# ---------- Promociones (RN-17, RN-18) ----------
 
 
 @dataclass(frozen=True)
@@ -93,14 +102,15 @@ class PromocionAplicada:
     descuento_pct: Decimal
 
 
-def buscar_promocion(sesion: Session, variante: Variante) -> PromocionAplicada | None:
-    """Paso 2 de RN-12: la promoción que se aplica a la variante, o `None`.
+def buscar_promocion(vigentes: Sequence[Promocion], categoria_id: int) -> PromocionAplicada | None:
+    """Paso 2 de RN-12: la mejor promoción vigente para un producto de esa categoría, o `None`.
 
-    Issue #8: aquí se buscará la mejor promoción vigente (RN-17, RN-18) de la categoría de la
-    variante o de toda la tienda. Hasta entonces no existe la tabla `promociones` y nunca hay
-    promoción: el descuento es 0, `promocion` es `null` y `descuento_limitado` es `false`.
+    `vigentes` ya viene filtrada por fecha y `activa`: se carga una sola vez por venta.
     """
-    return None
+    mejor = promociones.mejor_promocion(vigentes, categoria_id)
+    if mejor is None:
+        return None
+    return PromocionAplicada(mejor.id, mejor.nombre, mejor.descuento_pct)
 
 
 # ---------- Venta calculada (todavía sin guardar) ----------
@@ -186,12 +196,16 @@ def _calcular(
     if faltantes:
         raise ErrorApi(409, "STOCK_INSUFICIENTE", "No hay stock suficiente.", faltantes)
 
+    # "Hoy" se lee una sola vez y las promociones vigentes se cargan una sola vez: toda la venta
+    # usa el mismo día y las mismas promociones, aunque el reloj o el administrador cambien.
+    vigentes = promociones.promociones_vigentes(sesion, reloj.hoy())
+
     articulos = []
     importes = []
     for pedido_articulo in datos.articulos:
         variante = variantes[pedido_articulo.variante_id]
         producto = productos[variante.producto_id]
-        promocion = buscar_promocion(sesion, variante)
+        promocion = buscar_promocion(vigentes, producto.categoria_id)
         pct = promocion.descuento_pct if promocion else Decimal("0.00")
         calculo = calcular_importes(
             producto.precio_venta, producto.precio_costo, pedido_articulo.cantidad, pct
@@ -288,6 +302,7 @@ def registrar_venta(sesion: Session, usuario: Usuario, datos: VentaCrear) -> Ven
                     precio_unitario=a.precio_unitario,
                     costo_unitario=a.costo_unitario,
                     promocion_id=a.promocion.id if a.promocion else None,
+                    promocion_nombre=a.promocion.nombre if a.promocion else None,
                     descuento_pct=a.descuento_pct,
                     descuento_monto=a.descuento_monto,
                     descuento_limitado=a.descuento_limitado,

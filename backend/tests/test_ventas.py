@@ -19,7 +19,6 @@ from app.schemas.inventario import AjusteCrear
 from app.schemas.ventas import VentaCrear
 from app.services import inventario, ventas
 from app.services.ventas import (
-    PromocionAplicada,
     calcular_importes,
     calcular_totales,
     redondear,
@@ -48,18 +47,6 @@ def sin_costos(texto: str) -> None:
 
 
 # ---------- Fixtures y ayudas ----------
-
-
-@pytest.fixture
-def tienda(api, admin, crear_producto, crear_variante, crear_categoria):
-    """Variante 1: Camiseta M azul (costo 9.00, venta 20.00, stock 5).
-    Variante 2: Jean slim 32 negro (costo 22.00, venta 45.50, stock 3). Usuario 1: administrador."""
-    camisetas = crear_categoria("Camisetas")
-    camiseta = crear_producto("Camiseta", categoria_id=camisetas["id"], costo="9.00", venta="20.00")
-    jean = crear_producto("Jean slim", costo="22.00", venta="45.50")
-    crear_variante(camiseta["id"], sku="CAM-M-AZU", talla="M", color="azul", stock_inicial=5)
-    crear_variante(jean["id"], sku="JEAN-32-NEG", talla="32", color="negro", stock_inicial=3)
-    return {"camiseta": camiseta, "jean": jean}
 
 
 def art(variante_id, cantidad=1):
@@ -104,14 +91,9 @@ def usuario_id(api, cabecera):
     return api.get("/api/auth/yo", headers=cabecera).json()["id"]
 
 
-def con_promocion(monkeypatch, por_variante):
-    """Hasta el issue #8 no hay promociones: se simula el paso 2 de RN-12."""
-    monkeypatch.setattr(
-        ventas, "buscar_promocion", lambda sesion, variante: por_variante.get(variante.id)
-    )
-
-
-CAMISETAS_10 = PromocionAplicada(id=4, nombre="Camisetas 10 %", descuento_pct=D("10.00"))
+def camisetas_10(crear_promocion, tienda, pct="10.00", nombre="Camisetas 10 %"):
+    """Promoción real y vigente de la categoría Camisetas (la de la variante 1)."""
+    return crear_promocion(nombre, pct, categoria_id=tienda["camiseta"]["categoria"]["id"])
 
 
 # ---------- RN-12: el cálculo, sin base de datos ----------
@@ -265,11 +247,6 @@ def test_las_identidades_de_rn_12_se_cumplen_con_datos_al_azar():
         assert totales.total == totales.total.quantize(D("0.01"))
 
 
-def test_buscar_promocion_todavia_no_encuentra_ninguna():
-    # Issue #8 reemplaza esta función; hasta entonces no hay promociones (RN-12, paso 2).
-    assert ventas.buscar_promocion(None, None) is None
-
-
 # ---------- Una venta: forma de la respuesta y valores guardados ----------
 
 
@@ -332,8 +309,10 @@ def test_una_venta_sin_promocion_calcula_y_guarda_los_totales(api, admin, motor,
     verificar_stock_igual_a_movimientos(motor)
 
 
-def test_ca_m4_04_ejemplo_a_con_promocion_del_10_por_ciento(api, admin, motor, tienda, monkeypatch):
-    con_promocion(monkeypatch, {1: CAMISETAS_10})
+def test_ca_m4_04_ejemplo_a_con_promocion_del_10_por_ciento(
+    api, admin, motor, tienda, crear_promocion
+):
+    camisetas_10(crear_promocion, tienda)
 
     respuesta = vender(api, admin, [art(1, 2), art(2, 1)])
 
@@ -348,8 +327,11 @@ def test_ca_m4_04_ejemplo_a_con_promocion_del_10_por_ciento(api, admin, motor, t
         cuerpo["total"],
     ) == ("85.50", "4.00", "81.50", "7.00", "5.71", "87.21")
     camiseta, jean = cuerpo["articulos"]
-    assert camiseta["promocion"]["id"] == 4
-    assert camiseta["promocion"]["descuento_pct"] == "10.00"
+    assert camiseta["promocion"] == {
+        "id": 1,
+        "nombre": "Camisetas 10 %",
+        "descuento_pct": "10.00",
+    }
     assert (camiseta["descuento_pct"], camiseta["descuento_monto"]) == ("10.00", "4.00")
     assert (camiseta["importe_bruto"], camiseta["importe_neto"]) == ("40.00", "36.00")
     assert camiseta["descuento_limitado"] is False
@@ -369,16 +351,16 @@ def test_ca_m4_04_ejemplo_a_con_promocion_del_10_por_ciento(api, admin, motor, t
             )
         ).all()
     assert tuple(fila) == (D("85.50"), D("4.00"), D("81.50"), D("7.00"), D("5.71"), D("87.21"))
-    assert [tuple(f) for f in filas] == [(4, D("10.00"), D("4.00")), (None, D("0.00"), D("0.00"))]
+    assert [tuple(f) for f in filas] == [(1, D("10.00"), D("4.00")), (None, D("0.00"), D("0.00"))]
 
 
 def test_el_piso_de_costo_en_una_venta_limita_el_descuento_y_solo_el_admin_lo_sabe(
-    api, admin, vendedor, motor, crear_producto, crear_variante, monkeypatch
+    api, admin, vendedor, motor, crear_producto, crear_variante, crear_promocion
 ):
     # Ejemplo C: precio 25.00, costo 18.00, 2 unidades, promoción del 40 %.
     producto = crear_producto("Polo", costo="18.00", venta="25.00")
     crear_variante(producto["id"], sku="POLO", stock_inicial=4)
-    con_promocion(monkeypatch, {1: PromocionAplicada(9, "Liquidación", D("40.00"))})
+    crear_promocion("Liquidación", "40.00")  # de temporada: cubre todo el catálogo
 
     de_admin = vender(api, admin, [art(1, 2)])
     de_vendedor = vender(api, vendedor, [art(1, 2)])
@@ -463,9 +445,9 @@ def test_una_tasa_de_itbms_invalida_impide_arrancar(valor):
 
 
 def test_ca_m4_08_calcular_da_los_mismos_totales_y_no_guarda_ni_descuenta(
-    api, admin, motor, tienda, monkeypatch
+    api, admin, motor, tienda, crear_promocion
 ):
-    con_promocion(monkeypatch, {1: CAMISETAS_10})
+    camisetas_10(crear_promocion, tienda)
     antes = estado(motor)
 
     previa = calcular(api, admin, [art(1, 2), art(2, 1)])
@@ -476,7 +458,7 @@ def test_ca_m4_08_calcular_da_los_mismos_totales_y_no_guarda_ni_descuenta(
     assert "id" not in vista and "fecha" not in vista
     assert all("id" not in a for a in vista["articulos"])
     assert vista["articulos"][0]["promocion"] == {
-        "id": 4,
+        "id": 1,
         "nombre": "Camisetas 10 %",
         "descuento_pct": "10.00",
     }
@@ -486,11 +468,7 @@ def test_ca_m4_08_calcular_da_los_mismos_totales_y_no_guarda_ni_descuenta(
         assert vista[clave] == real[clave]
     assert vista["total"] == real["total"] == "87.21"
     for calculado, guardado in zip(vista["articulos"], real["articulos"], strict=True):
-        guardado = {k: v for k, v in guardado.items() if k != "id"}
-        # El nombre de la promoción lo guarda el issue #8; aquí se comparan solo los ids.
-        calculado["promocion"] = calculado["promocion"] and calculado["promocion"]["id"]
-        guardado["promocion"] = guardado["promocion"] and guardado["promocion"]["id"]
-        assert calculado == guardado
+        assert calculado == {k: v for k, v in guardado.items() if k != "id"}
 
 
 def test_calcular_no_cambia_nada_aunque_se_repita(api, admin, motor, tienda):
@@ -819,9 +797,9 @@ def test_una_variante_inexistente_da_404_y_no_guarda_nada(api, admin, motor, tie
 
 
 def test_ca_m4_05_cambiar_el_catalogo_y_la_tasa_no_altera_la_venta_ya_hecha(
-    api, admin, vendedor, motor, tienda, monkeypatch
+    api, admin, vendedor, motor, tienda, monkeypatch, crear_promocion
 ):
-    con_promocion(monkeypatch, {1: CAMISETAS_10})
+    promocion = camisetas_10(crear_promocion, tienda)
     creada = vender(api, vendedor, [art(1, 2), art(2, 1)]).json()
     original = api.get(f"{RUTA}/{creada['id']}", headers=admin).json()
 
@@ -830,11 +808,22 @@ def test_ca_m4_05_cambiar_el_catalogo_y_la_tasa_no_altera_la_venta_ya_hecha(
     )
     api.patch("/api/productos/2", json={"precio_venta": "99.00"}, headers=admin)
     monkeypatch.setattr(ventas, "tasa_itbms", lambda: D("12.00"))
-    con_promocion(monkeypatch, {1: PromocionAplicada(4, "Camisetas 25 %", D("25.00"))})
+    # RN-13: editar o renombrar la promoción tampoco cambia la venta ya hecha.
+    editada = api.patch(
+        f"/api/promociones/{promocion['id']}",
+        json={"nombre": "Camisetas 25 %", "descuento_pct": "25.00"},
+        headers=admin,
+    )
+    assert editada.status_code == 200, editada.text
 
     despues = api.get(f"{RUTA}/{creada['id']}", headers=admin).json()
 
     assert despues == original
+    assert despues["articulos"][0]["promocion"] == {
+        "id": 1,
+        "nombre": "Camisetas 10 %",
+        "descuento_pct": "10.00",
+    }
     assert despues["articulos"][0]["precio_unitario"] == "20.00"
     assert despues["articulos"][0]["costo_unitario"] == "9.00"
     assert (despues["itbms_pct"], despues["itbms"], despues["total"]) == ("7.00", "5.71", "87.21")
@@ -1101,9 +1090,9 @@ def test_un_usuario_desactivado_no_puede_vender(api, motor, nuevo_usuario, cabec
 
 
 def test_el_vendedor_nunca_recibe_costos_ni_descuento_limitado_en_ninguna_respuesta(
-    api, admin, vendedor, tienda, monkeypatch
+    api, admin, vendedor, tienda, crear_promocion
 ):
-    con_promocion(monkeypatch, {1: PromocionAplicada(4, "Camisetas 10 %", D("10.00"))})
+    camisetas_10(crear_promocion, tienda)
     de_admin = vender(api, admin, [art(1), art(2)]).json()
     respuestas = [
         calcular(api, vendedor, [art(1, 2), art(2)]),
@@ -1554,8 +1543,17 @@ def test_stock_igual_a_movimientos_tras_ventas_compras_ajustes_y_ventas_fallidas
 
 @pytest.fixture
 def con_venta(motor, tienda):
-    """Venta 1 (usuario 1) con la variante 1: 2 camisetas a 20.00, costo 9.00, sin descuento."""
+    """Venta 1 (usuario 1) con la variante 1: 2 camisetas a 20.00, costo 9.00, sin descuento.
+
+    Existe la promoción 1 ("Promo", 40 %, de temporada) para las pruebas de la clave foránea.
+    """
     with motor.begin() as conexion:
+        conexion.execute(
+            text(
+                "INSERT INTO promociones (nombre, descuento_pct, fecha_inicio, fecha_fin, "
+                "creado_por) VALUES ('Promo', 40, '2026-12-01', '2026-12-31', 1)"
+            )
+        )
         conexion.execute(
             text(
                 "INSERT INTO ventas (usuario_id, subtotal, descuento_total, base_imponible, "
@@ -1593,6 +1591,9 @@ def venta_sql(**valores):
         },
         **valores,
     )
+
+
+CON_PROMOCION = {"promocion_id": 1, "promocion_nombre": "'Promo'"}
 
 
 def detalle_sql(**valores):
@@ -1634,11 +1635,15 @@ def detalle_sql(**valores):
         detalle_sql(importe_neto=49),  # distinto de bruto - descuento
         detalle_sql(descuento_pct=-1),
         detalle_sql(descuento_pct=100.01),
-        detalle_sql(descuento_monto=-1, importe_neto=51, promocion_id=4),
+        detalle_sql(descuento_monto=-1, importe_neto=51, **CON_PROMOCION),
         # RN-14: un descuento sin promoción (descuento manual)
         detalle_sql(descuento_monto=5, importe_neto=45),
         # RN-19: el neto no puede quedar por debajo del costo (50 - 20 = 30 < 18 x 2)
-        detalle_sql(descuento_monto=20, importe_neto=30, promocion_id=4, descuento_pct=40),
+        detalle_sql(descuento_monto=20, importe_neto=30, descuento_pct=40, **CON_PROMOCION),
+        # Una promoción inexistente, y el nombre congelado sin promoción o al revés
+        detalle_sql(promocion_id=99, promocion_nombre="'Fantasma'"),
+        detalle_sql(promocion_nombre="'Promo'"),
+        detalle_sql(promocion_id=1),
         detalle_sql(venta_id=999),
         detalle_sql(variante_id=999),
         "DELETE FROM ventas WHERE id = 1",  # tiene detalle
@@ -1660,8 +1665,8 @@ def test_la_base_rechaza_lo_que_las_reglas_prohiben(con_venta, sql):
 
 
 def test_la_base_acepta_el_descuento_con_promocion_justo_en_el_piso_de_costo(con_venta):
-    # Ejemplo C: 50.00 - 14.00 = 36.00 = costo 18.00 x 2. `promocion_id` aún no tiene clave foránea.
-    sql = detalle_sql(descuento_monto=14, importe_neto=36, promocion_id=4, descuento_pct=40)
+    # Ejemplo C: 50.00 - 14.00 = 36.00 = costo 18.00 x 2.
+    sql = detalle_sql(descuento_monto=14, importe_neto=36, descuento_pct=40, **CON_PROMOCION)
     with con_venta.begin() as conexion:
         conexion.execute(text(sql))
         fila = conexion.execute(

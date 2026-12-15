@@ -21,7 +21,7 @@ def _validar_precios(precio_costo: Decimal, precio_venta: Decimal) -> None:
         )
 
 
-def _exigir_categoria(sesion: Session, categoria_id: int) -> None:
+def exigir_categoria(sesion: Session, categoria_id: int) -> None:
     if not id_posible(categoria_id) or sesion.get(Categoria, categoria_id) is None:
         raise no_encontrado("categoria", categoria_id)
 
@@ -76,7 +76,7 @@ def obtener_producto(sesion: Session, producto_id: int, es_admin: bool) -> Produ
 
 
 def crear_producto(sesion: Session, datos: ProductoCrear) -> Producto:
-    _exigir_categoria(sesion, datos.categoria_id)
+    exigir_categoria(sesion, datos.categoria_id)
     _validar_precios(datos.precio_costo, datos.precio_venta)
     producto = Producto(**datos.model_dump())
     sesion.add(producto)
@@ -93,7 +93,7 @@ def actualizar_producto(sesion: Session, producto_id: int, datos: ProductoCambio
 
     cambios = datos.model_dump(exclude_unset=True)  # solo lo que se envió
     if "categoria_id" in cambios:
-        _exigir_categoria(sesion, cambios["categoria_id"])
+        exigir_categoria(sesion, cambios["categoria_id"])
     # El precio se valida con el resultado final: lo nuevo junto con lo ya guardado.
     _validar_precios(
         cambios.get("precio_costo", producto.precio_costo),
