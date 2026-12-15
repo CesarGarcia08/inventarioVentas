@@ -12,6 +12,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    include: ['src/**/*.test.{js,jsx}'], // las de e2e/ las corre Playwright
     setupFiles: './src/setupTests.js',
   },
 })

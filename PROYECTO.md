@@ -111,7 +111,7 @@ PR lleva un resumen claro que debe leer antes de la presentación.
 | ORM y migraciones | SQLAlchemy 2 y Alembic | **[Propuesta]** Ya usados en el Proyecto 2 |
 | Herramienta de React | Vite, con JavaScript | **[Propuesta]** Arranque rápido |
 | Contraseñas | Argon2 (`pwdlib`) | **[Propuesta]** Nunca en texto plano |
-| Calidad | pytest, Ruff, Vitest, GitHub Actions | **[Propuesta]** Las pruebas usan PostgreSQL, no otra base |
+| Calidad | pytest, Ruff, Vitest, Playwright, GitHub Actions | **[Propuesta]** Las pruebas usan PostgreSQL, no otra base |
 
 ## 5. Arquitectura de alto nivel
 

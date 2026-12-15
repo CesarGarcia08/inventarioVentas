@@ -4,8 +4,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- El backend arranca en Windows aunque el Control de aplicaciones bloquee los archivos compilados de SQLAlchemy: se instala el paquete oficial en Python puro, misma versión (issue #28).
+
 ### Added
 
+- Pruebas en un navegador real con Playwright (`npm run e2e`, `npm run e2e:ver`) sobre el Chrome instalado, en tamaño de escritorio y de celular; por ahora cubren la página de inicio y no corren en la integración continua (issue #28).
 - Ventas: tablas `ventas` y `detalle_venta` con la clave foránea `movimientos_inventario.venta_id` (migración `0005`), `POST /api/ventas/calcular`, `POST /api/ventas`, `GET /api/ventas` y `GET /api/ventas/{id}`; subtotal, descuento, ITBMS y total con `Decimal` (RN-12), precio y costo congelados, venta atómica con un movimiento `venta` por artículo, `409 STOCK_INSUFICIENTE` y `PRODUCTO_INACTIVO`, sin costos para el vendedor y variable `ITBMS_PCT` (issue #7). Las promociones llegan en el issue #8: `detalle_venta.promocion_id` aún no tiene clave foránea.
 - Proveedores y compras: tablas `proveedores`, `compras` y `detalle_compra` con la clave foránea `movimientos_inventario.compra_id` (migración `0004`), `GET/POST /api/proveedores`, `PATCH /api/proveedores/{id}`, `GET/POST /api/compras` y `GET /api/compras/{id}`; la compra es atómica, aumenta el stock con un movimiento `entrada_compra` por artículo y no cambia el `precio_costo` del producto (issue #6).
 - Inventario: tabla `movimientos_inventario` (migración `0003`) con CHECK de signo, origen y motivo, servicio de inventario que es el único que cambia el stock (bloqueo `FOR UPDATE` en orden de id, varios artículos por llamada), `POST /api/inventario/ajustes`, `GET /api/inventario/movimientos` y `stock_inicial` al crear una variante (issue #5).
