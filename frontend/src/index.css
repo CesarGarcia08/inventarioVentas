@@ -397,3 +397,57 @@ a.casilla:hover { box-shadow: inset 0 0 0 2px var(--mezcla); color: var(--tinta)
 .lista-datos dt { color: var(--suave); font-weight: 600; font-size: 0.9375rem; }
 .lista-datos dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 @media (max-width: 520px) { .lista-datos { grid-template-columns: minmax(0, 1fr); gap: 0; } .lista-datos dd { margin-bottom: 0.6rem; } }
+
+/* ===== Ventas, devoluciones y promociones (issue #15) ===== */
+.pos { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr); gap: 1.25rem; align-items: start; }
+.pos .tarjeta > h2 { font-size: 1.4rem; }
+.pos-busqueda { position: sticky; top: 1rem; }
+.resultados-pos { display: flex; flex-direction: column; gap: 0.5rem; }
+.resultados-pos li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.8rem; align-items: center; padding: 0.6rem; border-radius: var(--radio); background: #f3f6fb; }
+.resultado-info, .linea-info { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; overflow-wrap: anywhere; }
+.resultado-info strong, .linea-info strong { font-size: 1.0625rem; }
+.resultado-info > span, .linea-info > span { font-size: 0.9375rem; color: var(--suave); }
+.resultado-info b { color: var(--tinta); }
+.carrito { display: flex; flex-direction: column; }
+.linea-carrito { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0.5rem 0.9rem; align-items: center; padding: 0.8rem 0; border-bottom: 1px solid var(--linea-suave); }
+.linea-carrito:first-child { padding-top: 0; }
+.linea-carrito .linea-info { grid-column: 2; }
+.linea-cantidad { grid-column: 3; display: flex; flex-direction: column; gap: 0.25rem; align-items: flex-start; }
+.cantidad { display: inline-flex; align-items: center; gap: 0.3rem; }
+.cantidad input { width: 3.6rem; text-align: center; padding: 0 0.3rem; }
+.cantidad .btn { min-width: 2.75rem; padding: 0 0.6rem; font-size: 1.25rem; }
+.linea-importe { grid-column: 4; display: flex; flex-direction: column; align-items: flex-end; min-width: 5.5rem; text-align: right; }
+.linea-importe b { font-size: 1.125rem; }
+.linea-importe small { color: var(--suave); }
+.linea-quitar { grid-column: 4; justify-self: end; align-self: start; min-height: 0; }
+.linea-chips { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.linea-chips .etiqueta-estado { border-radius: 12px; line-height: 1.25; padding: 0.2rem 0.7rem; }
+.etiqueta-estado::before { flex: none; }
+.etiqueta-estado.vigente { background: var(--verdef); color: var(--verde); }
+.totales { display: flex; flex-direction: column; gap: 0.3rem; margin: 0; }
+.totales > div { display: flex; justify-content: space-between; gap: 1rem; }
+.totales dt { color: var(--suave); font-weight: 600; }
+.totales dd { margin: 0; font-weight: 700; }
+.totales .total-final { margin-top: 0.4rem; padding-top: 0.6rem; border-top: 2px solid var(--linea); align-items: baseline; }
+.totales .total-final dt { color: var(--tinta); font-size: 1.25rem; font-weight: 800; font-stretch: 78%; }
+.totales .total-final dd { font-size: 2rem; font-weight: 800; font-stretch: 78%; letter-spacing: -0.01em; }
+.tarjeta-totales { max-width: 26rem; margin-left: auto; }
+.pos-pie { display: flex; flex-direction: column; gap: 0.9rem; }
+.pos-pie .botones .btn:first-child { flex: 1 1 12rem; min-height: 3.25rem; font-size: 1.125rem; }
+td.libre small, th.libre small { white-space: normal; }
+
+@media (max-width: 1100px) {
+  .pos { grid-template-columns: minmax(0, 1fr); }
+  .pos-busqueda { position: static; }
+}
+@media (max-width: 560px) {
+  .resultados-pos li { grid-template-columns: auto minmax(0, 1fr); }
+  .resultados-pos li .btn { grid-column: 1 / -1; width: 100%; }
+  .linea-carrito { grid-template-columns: auto minmax(0, 1fr); }
+  .linea-carrito .linea-info { grid-column: 2; }
+  .linea-cantidad { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; }
+  .linea-importe { grid-column: 1 / 2; align-items: flex-start; text-align: left; }
+  .linea-quitar { grid-column: 2; }
+  .totales .total-final dd { font-size: 1.75rem; }
+  .tarjeta-totales { max-width: none; }
+}
