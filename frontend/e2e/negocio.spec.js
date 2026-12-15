@@ -142,3 +142,39 @@ test('el vendedor no ve el grupo Negocio y la URL lo devuelve a Productos', asyn
   }
   expect(api.solicitudes.filter((s) => /reportes|alertas|asistente/.test(s.ruta))).toEqual([])
 })
+
+test('reportes: la ganancia usa lo que manda la API, lista y tabla coinciden y una pérdida se distingue sin color', async ({ page }) => {
+  await prepararApi(page)
+  await iniciarSesion(page, 'administrador')
+  const esperadoGanancia = (desde, hasta) => crearApiFalsa().responder({ metodo: 'GET', ruta: '/reportes/ganancia', consulta: { desde, hasta, limite: '10' }, token: 'token-admin' }).cuerpo
+  const real = esperadoGanancia('2026-12-08', '2026-12-15')
+  await page.goto(RANGO)
+  const cifras = page.getByLabel('Cifras de la ganancia')
+  await expect(cifras).toContainText(`B/. ${real.totales.ingresos}`)
+  await expect(cifras).toContainText(`B/. ${real.totales.costo}`)
+  await expect(cifras).toContainText(`B/. ${real.totales.ganancia}`)
+  await expect(page.getByText('Se muestran hasta 10, de mayor a menor ganancia.')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Ganancia por producto' }).getByRole('listitem')).toHaveCount(real.productos.length)
+  await page.locator('section[aria-labelledby="r-ganancia"] details summary').click()
+  const tabla = page.getByRole('region', { name: 'Ganancia por producto, en tabla' })
+  await expect(tabla.getByRole('row')).toHaveCount(real.productos.length + 1)
+  await expect(tabla.getByRole('row', { name: new RegExp(real.productos[0].producto) })).toContainText(`B/. ${real.productos[0].ganancia}`)
+  await sinDesborde(page)
+  await tablasSinCortes(page)
+
+  // El 9/12 solo hay una devolución: la pérdida lleva rayas y la palabra «Pérdida».
+  await page.goto('/reportes?desde=2026-12-09&hasta=2026-12-09')
+  await expect(page.getByText('Pérdida: se devolvió más de lo que se ganó')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Ganancia por producto' }).getByText('Pérdida', { exact: true })).toBeVisible()
+  await expect(page.locator('.barras-h-barra.negativa')).toHaveCount(1)
+  await sinDesborde(page)
+})
+
+test('reportes: el vendedor no entra a la ganancia y la API le da 403', async ({ page }) => {
+  const api = await prepararApi(page)
+  await iniciarSesion(page, 'vendedor')
+  await page.goto(RANGO)
+  await expect(page.getByRole('heading', { name: 'Ganancia', level: 2 })).toHaveCount(0)
+  expect(api.solicitudes.filter((s) => s.ruta === '/reportes/ganancia')).toEqual([])
+  expect(api.responder({ metodo: 'GET', ruta: '/reportes/ganancia', consulta: { desde: '2026-12-01', hasta: '2026-12-02' }, token: 'token-vendedor' }).estado).toBe(403)
+})

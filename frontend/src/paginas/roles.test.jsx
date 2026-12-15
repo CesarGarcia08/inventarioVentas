@@ -52,7 +52,7 @@ describe('roles', () => {
 
   it('el servidor también rechaza al vendedor: reportes, alertas y asistente dan 403 en la API falsa', () => {
     const api = crearApiFalsa()
-    for (const [metodo, ruta, consulta] of [['GET', '/reportes/ventas-por-dia', { desde: '2026-12-01', hasta: '2026-12-02' }], ['GET', '/reportes/mas-vendidos', {}], ['GET', '/reportes/valor-inventario', {}], ['GET', '/alertas-stock', {}], ['POST', '/asistente/consultas', {}]]) {
+    for (const [metodo, ruta, consulta] of [['GET', '/reportes/ventas-por-dia', { desde: '2026-12-01', hasta: '2026-12-02' }], ['GET', '/reportes/mas-vendidos', {}], ['GET', '/reportes/ganancia', { desde: '2026-12-01', hasta: '2026-12-02' }], ['GET', '/reportes/valor-inventario', {}], ['GET', '/alertas-stock', {}], ['POST', '/asistente/consultas', {}]]) {
       expect(api.responder({ metodo, ruta, consulta, cuerpo: { pregunta: 'x' }, token: 'token-vendedor' }).estado).toBe(403)
     }
   })

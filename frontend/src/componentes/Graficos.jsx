@@ -84,3 +84,32 @@ export function BarrasHorizontales({ filas, etiqueta, unidad = 'unidades' }) {
     </ol>
   )
 }
+
+// Ganancia por producto: mismas barras horizontales, con el dinero escrito tal como lo manda la API. Una ganancia negativa
+// lleva rayas y la palabra «Pérdida», así que el color no es la única señal. `filas`: [{ producto_id, producto, unidades, ganancia }].
+export function BarrasGanancia({ filas, etiqueta }) {
+  const mayor = Math.max(0, ...filas.map((f) => Math.abs(numero(f.ganancia))))
+  return (
+    <ol className="barras-h" aria-label={etiqueta}>
+      {filas.map((f) => {
+        const valor = numero(f.ganancia)
+        const negativa = valor < 0
+        return (
+          <li key={f.producto_id}>
+            <span className="barras-h-nombre">
+              {f.producto}
+              <small>n.º {f.producto_id}</small>
+            </span>
+            <span className="barras-h-pista" aria-hidden="true">
+              {valor !== 0 && <span className={`barras-h-barra${negativa ? ' negativa' : ''}`} style={{ width: `${Math.max(2, (Math.abs(valor) / mayor) * 100)}%` }} />}
+            </span>
+            <span className={`barras-h-valor${negativa ? ' negativo' : ''}`}>
+              <strong>{dinero(f.ganancia)}</strong>
+              {negativa && <small>Pérdida</small>}
+            </span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}

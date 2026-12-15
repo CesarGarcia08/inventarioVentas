@@ -8,6 +8,7 @@ test('crear un producto (con un error de precio) y agregarle una variante', asyn
 
   await page.getByLabel('Nombre del producto').fill('Jean recto')
   await page.getByLabel('Categoría').selectOption({ label: 'Jeans' })
+  await expect(page.getByLabel('Costo de compra')).toHaveAccessibleDescription('Costo por unidad. Si pagaste B/. 264.00 por 12, escribe 22.00.')
   await page.getByLabel('Costo de compra').fill('30.00')
   await page.getByLabel('Precio de venta').fill('28.00')
   await page.getByRole('button', { name: 'Guardar producto' }).click()

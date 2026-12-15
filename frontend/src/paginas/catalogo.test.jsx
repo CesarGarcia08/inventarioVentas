@@ -6,10 +6,12 @@ import { renderizarApp } from '../pruebas/ayudas.jsx'
 afterEach(() => vi.restoreAllMocks())
 
 describe('lista de productos', () => {
-  it('el administrador ve costo y estado, con el inactivo marcado', async () => {
+  it('el administrador ve el estado, con el inactivo marcado, y ninguna columna de costo', async () => {
     renderizarApp('/productos')
     expect(await screen.findByRole('link', { name: 'Jean slim' })).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: 'Costo de compra' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Estado' })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: /costo/i })).not.toBeInTheDocument()
+    expect(screen.queryByText('B/. 22.00')).not.toBeInTheDocument() // el costo del jean ya no está en la lista
     const fila = screen.getByRole('row', { name: /Gorra de lana/ })
     expect(within(fila).getByText('Inactivo')).toBeInTheDocument()
     expect(screen.getByText(/8 en total/)).toBeInTheDocument()
@@ -80,10 +82,12 @@ describe('lista de productos', () => {
 })
 
 describe('detalle de producto', () => {
-  it('el administrador ve costo, variantes con su situación y acciones', async () => {
+  it('el administrador ve variantes con su situación y acciones, y no el costo', async () => {
     renderizarApp('/productos/7')
     expect(await screen.findByRole('heading', { name: /Jean slim/, level: 1 })).toBeInTheDocument()
-    expect(screen.getByText('B/. 22.00')).toBeInTheDocument()
+    expect(screen.getByText('B/. 45.50')).toBeInTheDocument() // el precio de venta sí
+    expect(screen.queryByText(/costo/i)).not.toBeInTheDocument()
+    expect(screen.queryByText('B/. 22.00')).not.toBeInTheDocument()
     expect(within(screen.getByRole('row', { name: /JEAN-32-NEG/ })).getByText('Stock bajo')).toBeInTheDocument()
     expect(within(screen.getByRole('row', { name: /JEAN-34-NEG/ })).getByText('Agotado')).toBeInTheDocument()
     expect(within(screen.getByRole('row', { name: /JEAN-30-NEG/ })).getByText('Stock suficiente')).toBeInTheDocument()
@@ -116,6 +120,12 @@ describe('formulario de producto', () => {
     await usuario.type(screen.getByLabelText(/Costo de compra/), costo)
     await usuario.type(screen.getByLabelText(/Precio de venta/), venta)
   }
+
+  it('el costo se escribe aquí y el formulario aclara que es por unidad, con un ejemplo', async () => {
+    renderizarApp('/productos/nuevo')
+    const costo = await screen.findByLabelText(/Costo de compra/)
+    expect(costo).toHaveAccessibleDescription('Costo por unidad. Si pagaste B/. 264.00 por 12, escribe 22.00.')
+  })
 
   it('crea el producto, manda el dinero como texto y abre su detalle', async () => {
     const { usuario, api } = renderizarApp('/productos/nuevo')
