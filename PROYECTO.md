@@ -80,7 +80,7 @@ y aplicación móvil.
 | README | `README.md` |
 | AI Development Log | `docs/ai-log.md` |
 | Specs | `specs/`: outcome, architecture, business-rules, api, acceptance-criteria |
-| Presentación | `docs/presentacion/` |
+| Presentación | Fuera del repositorio (decisión de César, 15/12/2026) |
 
 **La presentación** dura máximo 4 minutos, tiene máximo 5 láminas y debe incluir:
 
@@ -314,7 +314,7 @@ inventarioVentas/
 │   ├── arquitectura-original.jpg
 │   ├── ai-log.md
 │   ├── decisions.md
-│   └── presentacion/
+│   └── validacion.md
 ├── specs/
 │   ├── outcome.md
 │   ├── architecture.md

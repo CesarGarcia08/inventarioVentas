@@ -156,7 +156,7 @@ Los criterios de aceptación de los issues sin número de regla (base, interfaz,
 |---|---|---|---|---|---|
 | CA-ENT-01 | Una máquina con el entorno instalado | Se ejecuta el comando documentado de demostración | Quedan datos ficticios cargados para recorrer todos los módulos | - | #17 |
 | CA-ENT-02 | El proyecto completo | Corre la suite completa y se recorre cada módulo | Todo pasa y todos los CA de este documento están verificados | - | #17 |
-| CA-ENT-03 | La lista "Entregar" del enunciado | Se revisa el repositorio | Están repositorio, issues, commits, PRs, pruebas, `CHANGELOG.md`, `specs/data-model.md`, arquitectura, `README.md`, `docs/ai-log.md`, specs y `docs/presentacion/` | - | #18 |
+| CA-ENT-03 | La lista "Entregar" del enunciado | Se revisa el repositorio | Están repositorio, issues, commits, PRs, pruebas, `CHANGELOG.md`, `specs/data-model.md`, arquitectura, `README.md`, `docs/ai-log.md` y specs (la presentación se guarda fuera del repositorio) | - | #18 |
 | CA-ENT-04 | La presentación | Se revisa | Máximo 5 láminas y 4 minutos; incluye la arquitectura original, la final si hubo cambios, el AI Development Log, 4 elementos de "Entregar" y la demo | - | #18 |
 
 ## Criterios de éxito de `outcome.md`

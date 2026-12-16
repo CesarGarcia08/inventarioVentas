@@ -37,7 +37,6 @@ El vendedor nunca recibe costos ni entra a compras, ajustes, reportes, alertas o
 | Arquitectura | [Original](docs/arquitectura-original.jpg) y [final](specs/architecture.md) |
 | AI Development Log | [`docs/ai-log.md`](docs/ai-log.md) |
 | Specs | [Outcome](specs/outcome.md), [reglas](specs/business-rules.md), [API](specs/api.md), [criterios de aceptación](specs/acceptance-criteria.md) y [decisiones](docs/decisions.md) |
-| Presentación | [Láminas](docs/presentacion/Percha_presentacion.pptx) y [guion](docs/presentacion/guion.md) |
 
 Para ver el sistema con datos: [Configuración](#configuración), [Backend](#backend), [Preparar la demostración](#preparar-la-demostración) y [Frontend](#frontend).
 
