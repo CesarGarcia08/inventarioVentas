@@ -43,7 +43,7 @@ test('el vendedor ve catálogo, ventas, devoluciones y promociones, sin costos n
 test('el vendedor no entra a las secciones de administrador escribiendo la dirección', async ({ page }) => {
   const api = await prepararApi(page)
   await iniciarSesion(page, 'vendedor')
-  for (const ruta of ['/compras', '/proveedores', '/inventario/movimientos', '/inventario/ajustes', '/productos/nuevo', '/categorias', '/promociones/nueva']) {
+  for (const ruta of ['/compras', '/proveedores', '/inventario/movimientos', '/inventario/ajustes', '/productos/nuevo', '/categorias', '/promociones/nueva', '/vendedores', '/perfil']) {
     await page.goto(ruta)
     await expect(page).toHaveURL(/\/productos$/)
     await expect(page.getByText('solo para administradores')).toBeVisible()

@@ -40,12 +40,13 @@ basta ocultar botones). Rol insuficiente: 403.
 | Ajustar inventario y ver movimientos | Sí | No |
 | Ver reportes y alertas de stock | Sí | No |
 | Preguntar al asistente de IA | Sí | No |
+| Gestionar vendedores y editar el perfil propio | Sí | No |
 | Ver el costo de compra | Sí | No (decisión de César, 13/12/2026), ver RN-09 |
 
 **RN-03 Usuarios.** El correo es único (sin distinguir mayúsculas). Los usuarios de demostración los crea el script de
-datos; el comando `python -m app.crear_usuario` crea usuarios (administrador o vendedor) pidiendo la contraseña por teclado; la gestión de usuarios por API queda diferida (ver "Diferido"). Un usuario inactivo recibe **403
+datos; el comando `python -m app.crear_usuario` crea usuarios (administrador o vendedor) pidiendo la contraseña por teclado; el administrador gestiona a los vendedores desde la aplicación (issue #48), pero no crea ni cambia a otros administradores. Para cambiar su propio correo o contraseña debe escribir la contraseña actual. Un usuario inactivo recibe **403
 `USUARIO_INACTIVO`** tanto al iniciar sesión como al usar un token anterior en cualquier ruta protegida. Nunca se
-borra un usuario con historial: se desactiva. **[Propuesta]**
+borra un usuario con historial: se desactiva. Un vendedor sin historial sí se puede eliminar.
 
 ## M2. Catálogo y variantes
 
@@ -262,7 +263,6 @@ Se hacen solo si sobra tiempo; nada de lo obligatorio depende de ellos.
 
 - `POST /api/devoluciones/calcular` (la interfaz muestra el reembolso que devuelve `POST /api/devoluciones`).
 - *Trigger* de inmutabilidad en `movimientos_inventario` (basta con no ofrecer rutas de edición o borrado).
-- Gestión de usuarios por API (CRUD): los usuarios de demostración vienen del script de datos.
 - `POST /api/alertas-stock/{id}/reenviar` (reintento manual de una alerta `fallida`).
 
 ## Preguntas abiertas con César

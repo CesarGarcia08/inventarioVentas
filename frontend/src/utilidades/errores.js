@@ -27,6 +27,7 @@ const RECURSOS = {
   variante: ['La variante', '/productos', 'Ir a productos'],
   categoria: ['La categoría', '/categorias', 'Ir a categorías'],
   proveedor: ['El proveedor', '/proveedores', 'Ir a proveedores'],
+  vendedor: ['El vendedor', '/vendedores', 'Ir a vendedores'],
   compra: ['La compra', '/compras', 'Ir a compras'],
   venta: ['La venta', '/ventas', 'Ir a ventas'],
   devolucion: ['La devolución', '/devoluciones', 'Ir a devoluciones'],

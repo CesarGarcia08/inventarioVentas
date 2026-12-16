@@ -1,4 +1,4 @@
-"""Alta de usuarios. La API de usuarios está diferida: se usa desde app/crear_usuario.py."""
+"""Alta de usuarios. Lo usan app/crear_usuario.py y la demostración; la API usa vendedores.py."""
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError

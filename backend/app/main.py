@@ -17,6 +17,7 @@ from app.api import (
     reportes,
     salud,
     variantes,
+    vendedores,
     ventas,
 )
 from app.config import get_settings
@@ -40,6 +41,7 @@ def crear_app() -> FastAPI:
     registrar_manejadores(app)
     app.include_router(salud.router, prefix="/api")
     app.include_router(auth.router, prefix="/api")
+    app.include_router(vendedores.router, prefix="/api")
     app.include_router(categorias.router, prefix="/api")
     app.include_router(productos.router, prefix="/api")
     app.include_router(variantes.router, prefix="/api")
