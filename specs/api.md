@@ -60,7 +60,7 @@ Reglas en [`business-rules.md`](business-rules.md) (RN-xx); modelo en [`data-mod
 | M5 | `GET /api/promociones/vigentes` | Sí | Sí |
 | M5 | `GET, POST /api/promociones`; `PATCH /api/promociones/{id}` | Sí | 403 |
 | M6 | `GET /api/inventario/movimientos`; `POST /api/inventario/ajustes` | Sí | 403 |
-| M7 | `GET /api/reportes/ventas-por-dia`, `/mas-vendidos`, `/valor-inventario` | Sí | 403 |
+| M7 | `GET /api/reportes/ventas-por-dia`, `/ganancia`, `/mas-vendidos`, `/valor-inventario` | Sí | 403 |
 | M7 | `GET /api/alertas-stock` | Sí | 403 |
 | M8 | `POST /api/asistente/consultas` | Sí | 403 |
 
@@ -122,7 +122,7 @@ Objeto (ADM; el vendedor no recibe `precio_costo` ni productos inactivos):
 {"id": 5, "nombre": "Jean slim", "descripcion": null, "categoria": {"id": 3, "nombre": "Jeans"},
  "precio_venta": "45.50", "precio_costo": "22.00", "activo": true}
 ```
-La respuesta del vendedor se arma con un esquema que no tiene `precio_costo` (la clave no existe, tampoco en las variantes anidadas); no se quita después. No hay filtros ni orden por costo.
+La interfaz del administrador ya no muestra `precio_costo` en la lista ni en el detalle (solo en el formulario de crear o editar y en las compras; la ganancia se ve en los reportes, RN-24); la API de productos no cambia. La respuesta del vendedor se arma con un esquema que no tiene `precio_costo` (la clave no existe, tampoco en las variantes anidadas); no se quita después. No hay filtros ni orden por costo.
 - `GET /api/productos?q=&categoria_id=&activo=&pagina=&tamano=` -> paginado. `q` busca en el nombre. `activo` solo lo respeta ADM; **el vendedor solo ve activos** y `activo` se ignora.
 - `GET /api/productos/{id}` -> producto con `"variantes": [ ...objeto variante... ]` (por id). Para el vendedor, un producto inactivo da 404, igual que uno inexistente.
 - `POST /api/productos` (ADM) `{nombre, descripcion?, categoria_id, precio_costo, precio_venta}` -> `201`. `nombre` 1 a 150; `precio_costo >= 0`; `precio_venta > 0`. 422 `VALIDACION_FALLIDA` con `detalle: [{"campo": "precio_venta", "problema": "..."}]` si `precio_venta < precio_costo`. **`categoria_id` que no existe: 404** `NO_ENCONTRADO` con `detalle: {"recurso": "categoria", "id": n}` (igual que el proveedor o la variante inexistentes de una compra); fuera del rango de INTEGER: 422.
@@ -305,6 +305,15 @@ Ambos obligatorios (inclusivos). Incluye días sin ventas con ceros.
  "totales": {"num_ventas": 1, "ventas_total": "87.21", "devoluciones_total": "19.26", "neto": "67.95"}}
 ```
 
+### GET /api/reportes/ganancia?desde=&hasta=&limite=
+Ambos `desde` y `hasta` obligatorios (inclusivos). `limite` de 1 a 100 (defecto 10). Dinero como texto con 2 decimales; ver RN-24.
+```json
+{"desde": "2026-12-14", "hasta": "2026-12-15",
+ "totales": {"ingresos": "63.50", "costo": "31.00", "ganancia": "32.50"},
+ "productos": [{"producto_id": 5, "producto": "Jean slim", "unidades": 1, "ingresos": "45.50", "costo": "22.00", "ganancia": "23.50"},
+               {"producto_id": 1, "producto": "Camiseta", "unidades": 1, "ingresos": "18.00", "costo": "9.00", "ganancia": "9.00"}]}
+```
+
 ### GET /api/reportes/mas-vendidos?desde=&hasta=&agrupar_por=&categoria_id=&limite=
 `agrupar_por`: `producto` (defecto) o `talla`. `limite` defecto 10. Unidades netas (RN-24).
 ```json
@@ -319,11 +328,12 @@ Con `producto`: `{"clave": "Jean slim", "producto_id": 5, "unidades": 23}`.
 Reglas de los reportes (decididas en el issue #10, la spec no las fijaba):
 
 - **Permisos:** solo ADM. Sin sesión 401; vendedor 403 (el rol se revisa antes que los parámetros). Solo `GET`: otro método da 405.
-- **Parámetros:** `desde` y `hasta` (`YYYY-MM-DD`, días de `America/Panama`, ambos inclusivos) son **obligatorios en `ventas-por-dia` y en `mas-vendidos`** (así el JSON de `mas-vendidos` siempre lleva ambas fechas). Faltan o no son fechas válidas: 422 en ese campo. Como en el resto de la API, una fecha con hora exacta `T00:00:00` se acepta como ese día; con otra hora da 422. `desde > hasta`: 422 en `hasta`. Una fecha como `0001-01-01` o `9999-12-31` es válida.
+- **Parámetros:** `desde` y `hasta` (`YYYY-MM-DD`, días de `America/Panama`, ambos inclusivos) son **obligatorios en `ventas-por-dia`, `ganancia` y `mas-vendidos`** (así el JSON de `mas-vendidos` siempre lleva ambas fechas). Faltan o no son fechas válidas: 422 en ese campo. Como en el resto de la API, una fecha con hora exacta `T00:00:00` se acepta como ese día; con otra hora da 422. `desde > hasta`: 422 en `hasta`. Una fecha como `0001-01-01` o `9999-12-31` es válida.
 - **`ventas-por-dia`:** un elemento de `dias` por cada día del rango, en orden cronológico, con ceros si no hubo nada. Un rango de **más de 366 días** da 422 (campo `hasta`): el reporte devuelve una fila por día. Cada venta cuenta en el día de su `fecha` y cada devolución en el día de **su propia** `fecha` (aunque la venta sea de antes del rango, y entonces el `neto` de ese día puede ser negativo). `num_ventas` cuenta ventas, no devoluciones. `totales` es la suma de los `dias`. Las 23:59:59.999999 de Panamá son del día; las 00:00:00 son del día siguiente.
 - **`mas-vendidos`:** `unidades` = unidades vendidas en el período menos unidades devueltas en el período (RN-24). Solo aparecen los grupos con **unidades netas mayores que 0**: un grupo con 0 o menos (todo devuelto) no es "más vendido". `limite` es un entero de 1 a **100** (defecto 10); fuera de rango, 422. `categoria_id` es opcional y de 1 a 2 147 483 647 (fuera de rango, 422); una categoría que no existe da 404 `NO_ENCONTRADO` (`detalle: {"recurso": "categoria", "id": n}`); una categoría sin ventas da `items: []`. `categoria` es `{id, nombre}` o `null` si no se filtró. `agrupar_por` distinto de `producto` o `talla`: 422.
   - **Por producto** se agrupa por `producto_id` (dos productos con el mismo nombre son dos elementos). Orden: unidades de mayor a menor y, en un empate, `producto_id` ascendente.
   - **Por talla** se agrupa sin distinguir mayúsculas (`M` y `m` suman juntas) y `clave` es la menor de las escrituras en orden de bytes (`M` antes que `m`). Orden: unidades de mayor a menor y, en un empate, `clave` en orden de bytes (`30` antes que `M`), sin depender de la configuración regional de la base.
+- **`ganancia`** (issue #39; solo ADM, no la usan el MCP ni el agente de IA): `ingresos` = Σ `detalle_venta.importe_neto` de las ventas del período (sin ITBMS y con los descuentos) − Σ `detalle_devolucion.monto_base` de las devoluciones del período; `costo` = Σ `costo_unitario` congelado × cantidad vendida − Σ `costo_unitario` congelado de la línea vendida × cantidad devuelta; `ganancia = ingresos − costo`. Nunca usa `producto.precio_costo`, así que cambiar el costo del producto no altera ganancias pasadas (RN-13). Cada devolución cuenta el día en que se hizo (como en `ventas-por-dia`): `unidades`, `ingresos`, `costo` y `ganancia` de un producto, y los totales, pueden ser **negativos** en un período. `productos` incluye todo producto con movimiento en el período, también con ganancia cero o negativa; orden: `ganancia` de mayor a menor y, en un empate, `producto_id` ascendente. `unidades` = vendidas − devueltas en el período. `limite` recorta solo `productos`; **`totales` suma todos los productos**, no solo los mostrados. Sin movimiento: `productos: []` y totales en `"0.00"`. **Sin tope de días** (no devuelve una fila por día, igual que `mas-vendidos`): `0001-01-01` a `9999-12-31` es válido; `desde > hasta`: 422 en `hasta`; `limite` fuera de 1 a 100: 422. Una sola sentencia SQL (la ventana de los totales se calcula antes del límite).
 - **`valor-inventario`:** `Σ stock × precio` con el precio **actual** del producto, de todas las variantes (activas o no, con stock cero o no). `unidades` es la suma de stocks y `variantes` cuántas variantes hay. Sin variantes todo es cero.
 - **Una lectura consistente:** las cifras de cada reporte se calculan con **una sola sentencia SQL** (una única vista de los datos; con `categoria_id` hay además una lectura previa de la categoría, solo para su nombre y el 404): las ventas, las devoluciones y los totales de una respuesta nunca mezclan dos momentos. Las sumas las hace la base; el número de consultas no depende de los datos ni de los días.
 

@@ -26,12 +26,12 @@ export function useRolesDeTabla(ref, opciones) {
 
 // Tabla con desplazamiento horizontal en pantallas anchas y, en pantallas angostas, una tarjeta por fila
 // (la etiqueta de cada valor sale del encabezado de su columna, así no se corta nada).
-export default function Tabla({ etiqueta, children, estilo, compacta = false }) {
+export default function Tabla({ etiqueta, children, estilo, compacta = false, clase = '' }) {
   const ref = useRef(null)
   useRolesDeTabla(ref)
   return (
     <div className="tabla-wrap" tabIndex={0} role="region" aria-label={etiqueta} style={estilo}>
-      <table ref={ref} role="table" className={`tabla-tarjetas${compacta ? ' tabla-compacta' : ''}`}>
+      <table ref={ref} role="table" className={`tabla-tarjetas${compacta ? ' tabla-compacta' : ''}${clase ? ` ${clase}` : ''}`}>
         {children}
       </table>
     </div>

@@ -7,6 +7,7 @@ import Marca from './Marca.jsx'
 
 // El menú depende solo del rol que devolvió el backend. Lo que el rol no puede usar ni se dibuja.
 const ICONOS = {
+  '/': 'M4 11 12 4l8 7v9h-5v-6H9v6H4Z',
   '/productos': 'M4 8l4-4c1 2 7 2 8 0l4 4-3 3v9H7v-9Z',
   '/categorias': 'M4 5h6v6H4ZM14 5h6v6h-6ZM4 15h6v5H4ZM14 15h6v5h-6Z',
   '/proveedores': 'M3 7h11v10H3ZM14 10h4l3 3v4h-7M7 19h.01M17 19h.01',
@@ -27,13 +28,30 @@ const GRUPO_VENTAS = {
   enlaces: [['/ventas/nueva', 'Nueva venta'], ['/ventas', 'Ventas'], ['/devoluciones', 'Devoluciones'], ['/promociones', 'Promociones']],
 }
 const MENU_ADMINISTRADOR = [
-  { titulo: 'Catálogo', enlaces: [['/productos', 'Productos'], ['/categorias', 'Categorías']] },
+  { titulo: 'Catálogo', enlaces: [['/', 'Inicio'], ['/productos', 'Productos'], ['/categorias', 'Categorías']] },
   GRUPO_VENTAS,
   { titulo: 'Abastecimiento', enlaces: [['/proveedores', 'Proveedores'], ['/compras', 'Compras']] },
   { titulo: 'Inventario', enlaces: [['/inventario/ajustes', 'Ajustar inventario'], ['/inventario/movimientos', 'Movimientos']] },
   { titulo: 'Negocio', enlaces: [['/reportes', 'Reportes'], ['/alertas', 'Alertas de stock'], ['/asistente', 'Asistente de IA']] },
 ]
-const MENU_VENDEDOR = [{ titulo: 'Catálogo', enlaces: [['/productos', 'Productos']] }, GRUPO_VENTAS]
+const MENU_VENDEDOR = [{ titulo: 'Catálogo', enlaces: [['/', 'Inicio'], ['/productos', 'Productos']] }, GRUPO_VENTAS]
+
+// En escritorio el menú se puede reducir a solo los iconos. Se recuerda en este navegador, sin datos de la persona.
+const CLAVE_MENU = 'percha.menu'
+function leerMenuReducido() {
+  try {
+    return localStorage.getItem(CLAVE_MENU) === 'reducido'
+  } catch {
+    return false // sin localStorage el menú abre expandido
+  }
+}
+function guardarMenuReducido(reducido) {
+  try {
+    localStorage.setItem(CLAVE_MENU, reducido ? 'reducido' : 'expandido')
+  } catch {
+    // no se recuerda, pero el menú cambia igual
+  }
+}
 
 export default function Layout() {
   const { usuario, esAdministrador, cerrarSesion } = useSesion()
@@ -44,6 +62,21 @@ export default function Layout() {
   // En celular el menú se abre con un botón; se cierra solo al cambiar de pantalla (queda ligado a la dirección en que se abrió).
   const [abiertoEn, setAbiertoEn] = useState(null)
   const abierto = abiertoEn === ubicacion.pathname
+  const [reducido, setReducido] = useState(leerMenuReducido)
+  // Con el menú reducido, el nombre del icono señalado sale al lado. Va en posición fija para que el menú no lo recorte.
+  const [globo, setGlobo] = useState(null)
+  const alternarMenu = () => {
+    guardarMenuReducido(!reducido)
+    setReducido(!reducido)
+    setGlobo(null)
+  }
+  const mostrarNombre = (e) => {
+    const elemento = reducido ? e.target.closest('[data-nombre]') : null
+    if (!elemento) return setGlobo(null)
+    const r = elemento.getBoundingClientRect()
+    return setGlobo({ texto: elemento.dataset.nombre, arriba: r.top + r.height / 2, izquierda: r.right + 10 })
+  }
+  const ocultarNombre = () => setGlobo(null)
 
   // Al cambiar de pantalla el foco pasa al contenido, para quien navega con teclado o lector de pantalla.
   useEffect(() => {
@@ -54,13 +87,18 @@ export default function Layout() {
   const grupos = esAdministrador ? MENU_ADMINISTRADOR : MENU_VENDEDOR
 
   return (
-    <div className="app">
+    <div className={`app${reducido ? ' menu-reducido' : ''}`}>
       <a className="saltar" href="#contenido" onClick={(e) => { e.preventDefault(); principal.current?.focus() }}>
         Saltar al contenido
       </a>
       <aside
         className="menu"
+        onMouseOver={mostrarNombre}
+        onMouseLeave={ocultarNombre}
+        onFocus={mostrarNombre}
+        onBlur={ocultarNombre}
         onKeyDown={(e) => {
+          if (e.key === 'Escape') ocultarNombre()
           if (e.key === 'Escape' && abierto) {
             setAbiertoEn(null)
             botonMenu.current?.focus()
@@ -68,10 +106,26 @@ export default function Layout() {
         }}
       >
         <div className="menu-barra">
-          <div className="marca">
+          {/* En celular el logo es solo el logo; en escritorio es el botón que reduce o expande el menú (el CSS muestra uno). */}
+          <div className="marca marca-celular">
             <Marca />
             Percha
           </div>
+          <button
+            type="button"
+            className="marca marca-boton"
+            aria-label={reducido ? 'Percha, expandir menú' : 'Percha, reducir menú'}
+            aria-expanded={!reducido}
+            aria-controls="menu-panel"
+            data-nombre="Expandir menú"
+            onClick={alternarMenu}
+          >
+            <Marca />
+            <span className="nombre">Percha</span>
+            <svg className="flecha" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 7l-5 5 5 5" />
+            </svg>
+          </button>
           <button
             type="button"
             className="menu-boton"
@@ -87,7 +141,7 @@ export default function Layout() {
           </button>
         </div>
         <div id="menu-panel" className={`menu-panel${abierto ? ' abierto' : ''}`}>
-        <nav aria-label="Menú principal">
+        <nav aria-label="Menú principal" onScroll={ocultarNombre}>
           <div>
             {grupos.map((grupo) => (
               <div key={grupo.titulo} className="grupo">
@@ -99,7 +153,7 @@ export default function Layout() {
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                           <path d={ICONOS[ruta]} />
                         </svg>
-                        {texto}
+                        <span className="nombre">{texto}</span>
                       </>
                     )
                     // "Ventas" cubre el detalle y la devolución, pero no "Nueva venta", que tiene su propio enlace.
@@ -107,7 +161,7 @@ export default function Layout() {
                       const activo = ubicacion.pathname.startsWith('/ventas') && ubicacion.pathname !== '/ventas/nueva'
                       return (
                         <li key={ruta}>
-                          <Link to={ruta} aria-current={activo ? 'page' : undefined}>
+                          <Link to={ruta} data-nombre={texto} aria-current={activo ? 'page' : undefined}>
                             {icono}
                           </Link>
                         </li>
@@ -115,7 +169,7 @@ export default function Layout() {
                     }
                     return (
                       <li key={ruta}>
-                        <NavLink to={ruta} end={ruta === '/inventario/ajustes' || ruta === '/ventas/nueva'}>
+                        <NavLink to={ruta} data-nombre={texto} end={ruta === '/' || ruta === '/inventario/ajustes' || ruta === '/ventas/nueva'}>
                           {icono}
                         </NavLink>
                       </li>
@@ -134,16 +188,25 @@ export default function Layout() {
           <button
             className="cerrar"
             type="button"
+            data-nombre="Cerrar sesión"
             onClick={() => {
-              // Cerrar a mano no deja "destino": el siguiente usuario entra a Productos.
+              // Cerrar a mano no deja "destino": el siguiente usuario entra a Inicio.
               navegar('/iniciar-sesion', { replace: true })
               cerrarSesion()
             }}
           >
-            Cerrar sesión
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" />
+            </svg>
+            <span className="nombre">Cerrar sesión</span>
           </button>
         </div>
         </div>
+        {globo && (
+          <span className="globo" aria-hidden="true" style={{ top: globo.arriba, left: globo.izquierda }}>
+            {globo.texto}
+          </span>
+        )}
       </aside>
 
       <div className="principal">

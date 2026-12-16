@@ -1,6 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { describir404 } from '../utilidades/errores.js'
 
+const ICONOS = {
+  error: 'M12 4 2.5 20h19ZM12 10v4M12 17h.01',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 11v5M12 8h.01',
+  ok: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM8 12.5l2.7 2.7L16 9.5',
+}
 const ROLES = { error: 'alert', info: 'status', ok: 'status' }
 
 export function Aviso({ tipo = 'info', titulo, children, acciones, enfocar = false }) {
@@ -10,9 +15,14 @@ export function Aviso({ tipo = 'info', titulo, children, acciones, enfocar = fal
   }, [enfocar])
   return (
     <div className={`aviso aviso-${tipo}`} role={ROLES[tipo]} ref={ref} tabIndex={enfocar ? -1 : undefined}>
-      {titulo && <strong>{titulo}</strong>}
-      {children}
-      {acciones && <div className="botones">{acciones}</div>}
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={ICONOS[tipo]} />
+      </svg>
+      <div>
+        {titulo && <strong>{titulo}</strong>}
+        {children}
+        {acciones && <div className="botones">{acciones}</div>}
+      </div>
     </div>
   )
 }

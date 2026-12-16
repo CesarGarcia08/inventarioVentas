@@ -9,7 +9,7 @@ from app.database import SesionDep
 from app.dependencias import requiere_rol
 from app.models import Rol, Usuario
 from app.schemas.comun import IdFiltro
-from app.schemas.reportes import ValorInventario, VentasPorDia, salida_mas_vendidos
+from app.schemas.reportes import Ganancia, ValorInventario, VentasPorDia, salida_mas_vendidos
 from app.services import reportes
 
 router = APIRouter(prefix="/reportes", tags=["reportes"])
@@ -37,6 +37,17 @@ def mas_vendidos(
     return salida_mas_vendidos(
         reportes.mas_vendidos(sesion, desde, hasta, agrupar_por, categoria_id, limite)
     )
+
+
+@router.get("/ganancia", response_model=None)
+def ganancia(
+    sesion: SesionDep,
+    _: Administrador,
+    desde: date,
+    hasta: date,
+    limite: Limite = reportes.LIMITE_DEFECTO,
+):
+    return Ganancia.model_validate(reportes.ganancia(sesion, desde, hasta, limite))
 
 
 @router.get("/valor-inventario", response_model=None)

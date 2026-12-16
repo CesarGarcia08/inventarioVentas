@@ -4,6 +4,7 @@ import { categorias, productos } from '../api/servicios.js'
 import { AvisoError } from '../componentes/Aviso.jsx'
 import Campo, { CampoDinero } from '../componentes/Campo.jsx'
 import { Cargando, ErrorCarga } from '../componentes/Estados.jsx'
+import Encabezado from '../componentes/Encabezado.jsx'
 import { camposDeError } from '../utilidades/errores.js'
 import { useCargar, useEnfocarError, useEnvio, useTitulo } from '../utilidades/hooks.js'
 
@@ -57,10 +58,7 @@ function Formulario({ producto, cats }) {
 
   return (
     <section className="pantalla" aria-labelledby="t-pform">
-      <p className="migas">
-        <Link to="/productos">Productos</Link> / {editando ? producto.nombre : nombrePagina}
-      </p>
-      <h1 id="t-pform">{nombrePagina}</h1>
+      <Encabezado id="t-pform" titulo={nombrePagina} migas={<><Link to="/productos">Productos</Link> / {editando ? producto.nombre : nombrePagina}</>} />
       <AvisoError error={error} titulo="No se guardó el producto" camposMostrados={CAMPOS} />
       <form className="formulario tarjeta" onSubmit={guardar} noValidate ref={formulario}>
         <Campo id="p-nombre" etiqueta="Nombre del producto" requerido error={campos.nombre}>
@@ -88,7 +86,7 @@ function Formulario({ producto, cats }) {
           {(p) => <textarea {...p} maxLength={2000} value={valores.descripcion} onChange={(e) => poner('descripcion')(e.target.value)} />}
         </Campo>
         <div className="rejilla-2">
-          <CampoDinero id="p-costo" etiqueta="Costo de compra" requerido valor={valores.precio_costo} alCambiar={poner('precio_costo')} error={campos.precio_costo} />
+          <CampoDinero id="p-costo" etiqueta="Costo de compra" ayuda="Costo por unidad. Si pagaste B/. 264.00 por 12, escribe 22.00." requerido valor={valores.precio_costo} alCambiar={poner('precio_costo')} error={campos.precio_costo} />
           <CampoDinero id="p-venta" etiqueta="Precio de venta" requerido valor={valores.precio_venta} alCambiar={poner('precio_venta')} error={campos.precio_venta} />
         </div>
         <p className="ayuda">Cambiar los precios afecta solo las ventas futuras.</p>

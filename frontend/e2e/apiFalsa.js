@@ -310,6 +310,8 @@ export function crearApiFalsa() {
     ['2026-12-12', 'Jean slim', '32', 1],
   ]
   const productoPorNombre = (nombre) => productos.find((p) => p.nombre === nombre)
+  // La historia se vendió con el costo que tenía cada producto al empezar: cambiarlo después no la altera (RN-13).
+  const costoCongelado = new Map(productos.map((p) => [p.id, centavos(p.precio_costo)]))
   const conItbms = (bruto) => redondear(bruto * ITBMS_CENT, 10000) + bruto
 
   // { ventas: [{ fecha, total, lineas }], devoluciones: [{ fecha, reembolso, lineas }] }, con lineas = [{ producto, talla, cantidad }]
@@ -318,34 +320,40 @@ export function crearApiFalsa() {
       const v = variantes.find((x) => x.id === varianteId)
       return { producto: productos.find((p) => p.id === v.producto_id), talla: v.talla, cantidad }
     }
+    const lineasVivas = ventas.flatMap((v) => v.lineas)
+    // Ingresos = importe_neto (sin ITBMS); costo = costo_unitario congelado x cantidad (api.md, sección 10).
+    const lineaDeHistoria = (nombre, talla, cantidad) => {
+      const producto = productoPorNombre(nombre)
+      return { producto, talla, cantidad, ingreso: centavos(producto.precio_venta) * cantidad, costo: costoCongelado.get(producto.id) * cantidad }
+    }
     return {
       ventas: [
         ...HISTORIA_VENTAS.map(([fecha, items]) => ({
           fecha,
           total: conItbms(items.reduce((suma, [nombre, , c]) => suma + centavos(productoPorNombre(nombre).precio_venta) * c, 0)),
-          lineas: items.map(([nombre, talla, cantidad]) => ({ producto: productoPorNombre(nombre), talla, cantidad })),
+          lineas: items.map(([nombre, talla, cantidad]) => lineaDeHistoria(nombre, talla, cantidad)),
         })),
-        ...ventas.map((v) => ({ fecha: v.fecha.slice(0, 10), total: centavos(v.total), lineas: v.lineas.map((l) => lineaVariante(l.variante_id, l.cantidad)) })),
+        ...ventas.map((v) => ({ fecha: v.fecha.slice(0, 10), total: centavos(v.total), lineas: v.lineas.map((l) => ({ ...lineaVariante(l.variante_id, l.cantidad), ingreso: centavos(l.importe_neto), costo: centavos(l.costo_unitario) * l.cantidad })) })),
       ],
       devoluciones: [
         ...HISTORIA_DEVOLUCIONES.map(([fecha, nombre, talla, cantidad]) => ({
           fecha,
           reembolso: conItbms(centavos(productoPorNombre(nombre).precio_venta) * cantidad),
-          lineas: [{ producto: productoPorNombre(nombre), talla, cantidad }],
+          lineas: [lineaDeHistoria(nombre, talla, cantidad)],
         })),
-        ...devoluciones.map((d) => ({ fecha: d.fecha.slice(0, 10), reembolso: centavos(d.monto_reembolso), lineas: d.articulos.map((a) => lineaVariante(a.variante_id, a.cantidad)) })),
+        ...devoluciones.map((d) => ({ fecha: d.fecha.slice(0, 10), reembolso: centavos(d.monto_reembolso), lineas: d.articulos.map((a) => ({ ...lineaVariante(a.variante_id, a.cantidad), ingreso: centavos(a.monto_base), costo: centavos(lineasVivas.find((l) => l.id === a.detalle_venta_id).costo_unitario) * a.cantidad })) })),
       ],
     }
   }
   const sumarDia = (texto, n) => new Date(Date.parse(`${texto}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
   const diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86400000) + 1
 
-  function validarRango(consulta) {
+  function validarRango(consulta, { topeDias = true } = {}) {
     for (const campo of ['desde', 'hasta']) {
       if (!fechaReal(consulta[campo])) return invalido(campo, 'Es obligatoria y debe ser una fecha real AAAA-MM-DD.')
     }
     if (consulta.desde > consulta.hasta) return invalido('hasta', 'No puede ser anterior a desde.')
-    if (diasEntre(consulta.desde, consulta.hasta) > 366) return invalido('hasta', 'El rango no puede pasar de 366 días.')
+    if (topeDias && diasEntre(consulta.desde, consulta.hasta) > 366) return invalido('hasta', 'El rango no puede pasar de 366 días.')
     return null
   }
 
@@ -398,6 +406,35 @@ export function crearApiFalsa() {
       .slice(0, limite)
       .map((g) => (agrupar === 'producto' ? { clave: g.clave, producto_id: g.producto_id, unidades: g.unidades } : { clave: g.clave, unidades: g.unidades }))
     return { cuerpo: { agrupar_por: agrupar, desde: consulta.desde, hasta: consulta.hasta, categoria: categoria ? cuentaCat(categoria) : null, items } }
+  }
+
+  // Ganancia por producto y total (sin tope de días). Devuelve { cuerpo } o { falla }.
+  function ganancia(consulta) {
+    const falla = validarRango(consulta, { topeDias: false })
+    if (falla) return { falla }
+    const limite = consulta.limite === undefined ? 10 : Number(consulta.limite)
+    if (!Number.isInteger(limite) || limite < 1 || limite > 100) return { falla: invalido('limite', 'Debe ser un entero de 1 a 100.') }
+    const { ventas: vs, devoluciones: ds } = hechosDeReportes()
+    const grupos = new Map()
+    const sumar = (l, signo) => {
+      const g = grupos.get(l.producto.id) ?? { producto_id: l.producto.id, producto: l.producto.nombre, unidades: 0, ingresos: 0, costo: 0 }
+      g.unidades += signo * l.cantidad
+      g.ingresos += signo * l.ingreso
+      g.costo += signo * l.costo
+      grupos.set(l.producto.id, g)
+    }
+    for (const v of vs) if (v.fecha >= consulta.desde && v.fecha <= consulta.hasta) v.lineas.forEach((l) => sumar(l, 1))
+    for (const d of ds) if (d.fecha >= consulta.desde && d.fecha <= consulta.hasta) d.lineas.forEach((l) => sumar(l, -1))
+    const todos = [...grupos.values()].sort((a, b) => b.ingresos - b.costo - (a.ingresos - a.costo) || a.producto_id - b.producto_id)
+    const total = todos.reduce((t, g) => ({ ingresos: t.ingresos + g.ingresos, costo: t.costo + g.costo }), { ingresos: 0, costo: 0 })
+    return {
+      cuerpo: {
+        desde: consulta.desde,
+        hasta: consulta.hasta,
+        totales: { ingresos: aTexto(total.ingresos), costo: aTexto(total.costo), ganancia: aTexto(total.ingresos - total.costo) },
+        productos: todos.slice(0, limite).map((g) => ({ producto_id: g.producto_id, producto: g.producto, unidades: g.unidades, ingresos: aTexto(g.ingresos), costo: aTexto(g.costo), ganancia: aTexto(g.ingresos - g.costo) })),
+      },
+    }
   }
 
   function valorInventario() {
@@ -763,6 +800,11 @@ export function crearApiFalsa() {
     ['GET', /^\/reportes\/mas-vendidos$/, ({ usuario, consulta }) => {
       const prohibido = soloAdmin(usuario); if (prohibido) return prohibido
       const r = masVendidos(consulta)
+      return r.falla ?? { estado: 200, cuerpo: r.cuerpo }
+    }],
+    ['GET', /^\/reportes\/ganancia$/, ({ usuario, consulta }) => {
+      const prohibido = soloAdmin(usuario); if (prohibido) return prohibido
+      const r = ganancia(consulta)
       return r.falla ?? { estado: 200, cuerpo: r.cuerpo }
     }],
     ['GET', /^\/reportes\/valor-inventario$/, ({ usuario }) => {

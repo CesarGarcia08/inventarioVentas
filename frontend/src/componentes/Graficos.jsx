@@ -17,34 +17,53 @@ export function GraficoNeto({ dias }) {
   const cero = (maximo / rango) * 100
   const primero = dias[0]
   const ultimo = dias[dias.length - 1]
+  const mejor = maximo > 0 ? netos.indexOf(maximo) : -1
+  const peor = minimo < 0 ? netos.indexOf(minimo) : -1
+  // Hasta un mes cabe el número de cada día; en períodos más largos quedan la primera y la última fecha.
+  const conDias = dias.length <= 31
+  // En los extremos de un período largo, la cifra se alinea hacia adentro para no salirse del gráfico.
+  const lado = (i) => {
+    if (dias.length < 10) return ''
+    if (i < dias.length * 0.06) return ' al-inicio'
+    return i >= dias.length * 0.94 ? ' al-final' : ''
+  }
   const resumen = `Gráfico de barras del neto de cada día, del ${fechaDia(primero.fecha)} al ${fechaDia(ultimo.fecha)}. Los valores exactos están abajo, en «Ver datos en tabla».`
 
   return (
     <figure className="grafico" aria-label={resumen}>
       <div className="grafico-cuerpo">
         <div className={`grafico-barras${dias.length > 62 ? ' denso' : ''}`} aria-hidden="true">
-          <div className="grafico-cero" style={{ top: `${cero}%` }}>
-            <span>0</span>
+          <div className="grafico-lienzo">
+            <div className="grafico-cero" style={{ top: `${cero}%` }}>
+              <span>0</span>
+            </div>
+            {dias.map((dia, i) => {
+              const valor = netos[i]
+              const negativo = valor < 0
+              const arriba = negativo ? cero : ((maximo - valor) / rango) * 100
+              return (
+                <div className="grafico-dia" key={dia.fecha} title={`${fechaDia(dia.fecha)}: neto ${dinero(dia.neto)}`}>
+                  {valor !== 0 && (
+                    <span className={`grafico-barra${negativo ? ' negativa' : ''}`} style={{ top: `${arriba}%`, height: `${(Math.abs(valor) / rango) * 100}%` }} />
+                  )}
+                  {(i === mejor || i === peor) && (
+                    <span className={`grafico-valor${negativo ? ' negativo' : ''}${lado(i)}`} style={negativo ? { top: '100%' } : { bottom: `${100 - arriba}%` }}>
+                      {dia.neto}
+                    </span>
+                  )}
+                </div>
+              )
+            })}
           </div>
-          {dias.map((dia, i) => {
-            const valor = netos[i]
-            const negativo = valor < 0
-            return (
-              <div className="grafico-dia" key={dia.fecha} title={`${fechaDia(dia.fecha)}: neto ${dinero(dia.neto)}`}>
-                {valor !== 0 && (
-                  <span
-                    className={`grafico-barra${negativo ? ' negativa' : ''}`}
-                    style={{
-                      top: `${negativo ? cero : ((maximo - valor) / rango) * 100}%`,
-                      height: `${(Math.abs(valor) / rango) * 100}%`,
-                    }}
-                  />
-                )}
-              </div>
-            )
-          })}
         </div>
       </div>
+      {conDias && (
+        <div className={`grafico-dias${dias.length > 16 ? ' muchos' : ''}`} aria-hidden="true">
+          {dias.map((d) => (
+            <span key={d.fecha}>{Number(d.fecha.slice(8))}</span>
+          ))}
+        </div>
+      )}
       <figcaption className="grafico-ejes">
         <span>{fechaDia(primero.fecha)}</span>
         {dias.length > 1 && <span>{fechaDia(ultimo.fecha)}</span>}
@@ -81,6 +100,35 @@ export function BarrasHorizontales({ filas, etiqueta, unidad = 'unidades' }) {
           </span>
         </li>
       ))}
+    </ol>
+  )
+}
+
+// Ganancia por producto: mismas barras horizontales, con el dinero escrito tal como lo manda la API. Una ganancia negativa
+// lleva rayas y la palabra «Pérdida», así que el color no es la única señal. `filas`: [{ producto_id, producto, unidades, ganancia }].
+export function BarrasGanancia({ filas, etiqueta }) {
+  const mayor = Math.max(0, ...filas.map((f) => Math.abs(numero(f.ganancia))))
+  return (
+    <ol className="barras-h" aria-label={etiqueta}>
+      {filas.map((f) => {
+        const valor = numero(f.ganancia)
+        const negativa = valor < 0
+        return (
+          <li key={f.producto_id}>
+            <span className="barras-h-nombre">
+              {f.producto}
+              <small>n.º {f.producto_id}</small>
+            </span>
+            <span className="barras-h-pista" aria-hidden="true">
+              {valor !== 0 && <span className={`barras-h-barra${negativa ? ' negativa' : ''}`} style={{ width: `${Math.max(2, (Math.abs(valor) / mayor) * 100)}%` }} />}
+            </span>
+            <span className={`barras-h-valor${negativa ? ' negativo' : ''}`}>
+              <strong>{dinero(f.ganancia)}</strong>
+              {negativa && <small>Pérdida</small>}
+            </span>
+          </li>
+        )
+      })}
     </ol>
   )
 }

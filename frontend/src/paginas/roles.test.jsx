@@ -10,14 +10,14 @@ describe('roles', () => {
     renderizarApp('/productos')
     const menu = await screen.findByRole('navigation', { name: 'Menú principal' })
     const enlaces = within(menu).getAllByRole('link').map((a) => a.textContent)
-    expect(enlaces).toEqual(['Productos', 'Categorías', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones', 'Proveedores', 'Compras', 'Ajustar inventario', 'Movimientos', 'Reportes', 'Alertas de stock', 'Asistente de IA'])
+    expect(enlaces).toEqual(['Inicio', 'Productos', 'Categorías', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones', 'Proveedores', 'Compras', 'Ajustar inventario', 'Movimientos', 'Reportes', 'Alertas de stock', 'Asistente de IA'])
     expect(screen.queryByText('Más adelante')).not.toBeInTheDocument()
   })
 
-  it('el vendedor ve Productos, Ventas, Devoluciones y Promociones, y nada de administración', async () => {
+  it('el vendedor ve Inicio, Productos, Ventas, Devoluciones y Promociones, y nada de administración', async () => {
     renderizarApp('/productos', { rol: 'vendedor' })
     const menu = await screen.findByRole('navigation', { name: 'Menú principal' })
-    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Productos', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones'])
+    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Inicio', 'Productos', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones'])
     expect(screen.getByText('Luis Mora')).toBeInTheDocument()
     expect(screen.getByText('Vendedor')).toBeInTheDocument()
   })
@@ -52,7 +52,7 @@ describe('roles', () => {
 
   it('el servidor también rechaza al vendedor: reportes, alertas y asistente dan 403 en la API falsa', () => {
     const api = crearApiFalsa()
-    for (const [metodo, ruta, consulta] of [['GET', '/reportes/ventas-por-dia', { desde: '2026-12-01', hasta: '2026-12-02' }], ['GET', '/reportes/mas-vendidos', {}], ['GET', '/reportes/valor-inventario', {}], ['GET', '/alertas-stock', {}], ['POST', '/asistente/consultas', {}]]) {
+    for (const [metodo, ruta, consulta] of [['GET', '/reportes/ventas-por-dia', { desde: '2026-12-01', hasta: '2026-12-02' }], ['GET', '/reportes/mas-vendidos', {}], ['GET', '/reportes/ganancia', { desde: '2026-12-01', hasta: '2026-12-02' }], ['GET', '/reportes/valor-inventario', {}], ['GET', '/alertas-stock', {}], ['POST', '/asistente/consultas', {}]]) {
       expect(api.responder({ metodo, ruta, consulta, cuerpo: { pregunta: 'x' }, token: 'token-vendedor' }).estado).toBe(403)
     }
   })

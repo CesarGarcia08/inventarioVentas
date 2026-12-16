@@ -5,6 +5,7 @@ import { Aviso, AvisoError } from '../componentes/Aviso.jsx'
 import Campo from '../componentes/Campo.jsx'
 import { Cargando, ErrorCarga } from '../componentes/Estados.jsx'
 import Tabla from '../componentes/Tabla.jsx'
+import Encabezado from '../componentes/Encabezado.jsx'
 import { useSesion } from '../sesion/SesionContext.jsx'
 import { borrarBorradorCompra, guardarBorradorCompra, leerBorradorCompra } from '../utilidades/borradores.js'
 import { aEntero, camposDeError } from '../utilidades/errores.js'
@@ -73,10 +74,7 @@ function Formulario({ provs, vars, variantesIncompletas }) {
 
   return (
     <section className="pantalla" aria-labelledby="t-cn">
-      <p className="migas">
-        <Link to="/compras">Compras</Link> / Nueva compra
-      </p>
-      <h1 id="t-cn">Nueva compra</h1>
+      <Encabezado id="t-cn" titulo="Nueva compra" migas={<><Link to="/compras">Compras</Link> / Nueva compra</>} />
       {provs.length === 0 && (
         <Aviso tipo="info" titulo="No hay proveedores activos">
           Registra un proveedor antes de anotar una compra: <Link to="/proveedores/nuevo">Nuevo proveedor</Link>.

@@ -7,9 +7,10 @@ import Prenda from '../componentes/Prenda.jsx'
 import Tabla from '../componentes/Tabla.jsx'
 import Paginacion, { PaginaFueraDeRango } from '../componentes/Paginacion.jsx'
 import { useSesion } from '../sesion/SesionContext.jsx'
-import { dinero } from '../utilidades/formato.js'
+import { useCatalogo } from '../utilidades/catalogo.js'
+import { dinero, mayuscula } from '../utilidades/formato.js'
 import { claveDeFiltros, leerPagina, useCargar, useTitulo } from '../utilidades/hooks.js'
-import { AZUL_MEZCLILLA } from '../utilidades/prendas.js'
+import { AZUL_MEZCLILLA, colorDe } from '../utilidades/prendas.js'
 
 const TAMANO = 20
 
@@ -19,7 +20,7 @@ function FormularioFiltros({ inicial, categorias: cats, alBuscar, alQuitar }) {
   const [categoria, setCategoria] = useState(inicial.categoria_id)
   return (
     <form
-      className="filtros tarjeta"
+      className="filtros-linea tarjeta"
       role="search"
       aria-label="Buscar productos"
       onSubmit={(e) => {
@@ -54,6 +55,49 @@ function FormularioFiltros({ inicial, categorias: cats, alBuscar, alQuitar }) {
   )
 }
 
+// La prenda sale en el primer color del producto; al pasar el puntero por otro color, se tiñe con él.
+function FilaProducto({ producto: p, colores = [], cargandoColores, esAdministrador }) {
+  const [color, setColor] = useState(null)
+  const mostrado = color ?? colores[0]
+  const apagado = p.activo ? '' : 'inactivo'
+  return (
+    <tr className={p.activo ? '' : 'fila-inactiva'}>
+      <th scope="row" className={`celda-producto ${apagado}`}>
+        <div className="producto-celda">
+          <div className="ficha">
+            <Prenda categoria={p.categoria.nombre} nombre={p.nombre} color={mostrado} tono={mostrado ? undefined : AZUL_MEZCLILLA} />
+          </div>
+          <div>
+            <Link to={`/productos/${p.id}`}>{p.nombre}</Link>
+            <small>{p.categoria.nombre}</small>
+          </div>
+        </div>
+      </th>
+      <td className={`col-colores ${apagado}`}>
+        {colores.length > 0 ? (
+          <ul className="colores" onMouseLeave={() => setColor(null)}>
+            {colores.map((c) => (
+              <li key={c} onMouseEnter={() => setColor(c)}>
+                <span className={`muestra${colorDe(c).conocido ? '' : ' sin-tono'}`} style={{ backgroundColor: colorDe(c).hex }} aria-hidden="true" />
+                {mayuscula(c)}
+              </li>
+            ))}
+          </ul>
+        ) : cargandoColores ? (
+          <span className="ayuda">Cargando…</span>
+        ) : (
+          '—'
+        )}
+      </td>
+      <td className={`col-categoria ${apagado}`}>{p.categoria.nombre}</td>
+      <td className={`num precio ${apagado}`}>{dinero(p.precio_venta)}</td>
+      {esAdministrador && (
+        <td className={p.activo ? 'col-estado-activo' : ''}>{p.activo ? 'Activo' : <span className="etiqueta-estado">Inactivo</span>}</td>
+      )}
+    </tr>
+  )
+}
+
 export default function Productos() {
   const { esAdministrador } = useSesion()
   const [parametros, setParametros] = useSearchParams()
@@ -77,6 +121,7 @@ export default function Productos() {
     `${q}|${categoriaId}|${activo}|${pagina}|${esAdministrador}`,
   )
   const cats = useCargar(() => categorias.listar(), 'categorias')
+  const catalogo = useCatalogo()
 
   function buscar(valores) {
     const siguiente = {}
@@ -94,12 +139,8 @@ export default function Productos() {
   }
   const quitarFiltros = () => setParametros({})
 
-  // La columna de costo aparece solo si la API la envía (al vendedor no le llega).
-  const mostrarCosto = lista.datos?.items.some((p) => 'precio_costo' in p) ?? false
-
   return (
     <section className="pantalla" aria-labelledby="t-productos">
-      {ubicacion.state?.aviso && <Aviso tipo="info">{ubicacion.state.aviso}</Aviso>}
       <div className="cabecera">
         <h1 id="t-productos">Productos</h1>
         {esAdministrador && (
@@ -113,6 +154,7 @@ export default function Productos() {
           </div>
         )}
       </div>
+      {ubicacion.state?.aviso && <Aviso tipo="info">{ubicacion.state.aviso}</Aviso>}
       <FormularioFiltros
         key={claveDeFiltros(parametros)}
         inicial={{ q, categoria_id: categoriaId }}
@@ -165,44 +207,23 @@ export default function Productos() {
       )}
       {lista.datos && lista.datos.items.length > 0 && (
         <>
-          <Tabla etiqueta="Lista de productos">
+          <Tabla etiqueta="Lista de productos" clase="tabla-prod">
               <caption>
                 Productos <span className="ayuda">{lista.datos.total} en total, ordenados por nombre</span>
               </caption>
               <thead>
                 <tr>
                   <th scope="col">Producto</th>
+                  <th scope="col">Colores</th>
                   <th scope="col">Categoría</th>
                   <th scope="col" className="num">Precio de venta</th>
-                  {mostrarCosto && <th scope="col" className="num">Costo de compra</th>}
                   {esAdministrador && <th scope="col">Estado</th>}
                 </tr>
               </thead>
               <tbody>
-                {lista.datos.items.map((p) => {
-                  const apagado = p.activo ? '' : 'inactivo'
-                  return (
-                    <tr key={p.id} className={p.activo ? '' : 'fila-inactiva'}>
-                      <th scope="row" className={`celda-producto ${apagado}`}>
-                        <div className="producto-celda">
-                          <div className="ficha">
-                            <Prenda categoria={p.categoria.nombre} tono={AZUL_MEZCLILLA} />
-                          </div>
-                          <div>
-                            <Link to={`/productos/${p.id}`}>{p.nombre}</Link>
-                            <small>{p.categoria.nombre}</small>
-                          </div>
-                        </div>
-                      </th>
-                      <td className={`col-categoria ${apagado}`}>{p.categoria.nombre}</td>
-                      <td className={`num ${apagado}`}>{dinero(p.precio_venta)}</td>
-                      {mostrarCosto && <td className={`num ${apagado}`}>{'precio_costo' in p ? dinero(p.precio_costo) : '—'}</td>}
-                      {esAdministrador && (
-                        <td className={p.activo ? 'col-estado-activo' : ''}>{p.activo ? 'Activo' : <span className="etiqueta-estado">Inactivo</span>}</td>
-                      )}
-                    </tr>
-                  )
-                })}
+                {lista.datos.items.map((p) => (
+                  <FilaProducto key={p.id} producto={p} colores={catalogo.productos.get(p.id)?.colores} cargandoColores={catalogo.cargando} esAdministrador={esAdministrador} />
+                ))}
               </tbody>
             </Tabla>
           <Paginacion total={lista.datos.total} pagina={lista.datos.pagina} tamano={lista.datos.tamano} nombre="producto" plural="productos" />

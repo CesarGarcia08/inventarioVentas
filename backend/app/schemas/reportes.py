@@ -77,3 +77,25 @@ class ValorInventario(_Salida):
     valor_venta: DineroSalida
     unidades: int
     variantes: int
+
+
+class GananciaProducto(_Salida):
+    producto_id: int
+    producto: str
+    unidades: int
+    ingresos: DineroSalida
+    costo: DineroSalida
+    ganancia: DineroSalida
+
+
+class TotalesGanancia(_Salida):
+    ingresos: DineroSalida
+    costo: DineroSalida
+    ganancia: DineroSalida
+
+
+class Ganancia(_Salida):
+    desde: date
+    hasta: date
+    totales: TotalesGanancia
+    productos: list[GananciaProducto]

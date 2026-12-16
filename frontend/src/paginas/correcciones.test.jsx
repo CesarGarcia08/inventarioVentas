@@ -10,7 +10,7 @@ import { instalarFetchFalso } from '../pruebas/fetchFalso.js'
 const menu = () => screen.getByRole('navigation', { name: 'Menú principal' })
 
 describe('sesión: cierre manual y vencimiento', () => {
-  it('al cerrar sesión a mano, el siguiente usuario entra a Productos y no a la última dirección', async () => {
+  it('al cerrar sesión a mano, el siguiente usuario entra a Inicio y no a la última dirección', async () => {
     const { usuario } = renderizarApp('/compras')
     await screen.findByRole('heading', { name: 'Compras', level: 1 })
     await usuario.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
@@ -18,7 +18,7 @@ describe('sesión: cierre manual y vencimiento', () => {
     await usuario.type(screen.getByLabelText('Correo electrónico'), 'vendedor@percha.test')
     await usuario.type(screen.getByLabelText('Contraseña'), 'clave-falsa-2')
     await usuario.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
-    expect(await screen.findByRole('heading', { name: 'Productos', level: 1 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Hola, Luis', level: 1 })).toBeInTheDocument()
     expect(screen.queryByText(/solo para administradores/)).not.toBeInTheDocument()
   })
 
@@ -243,7 +243,7 @@ describe('tablas como tarjetas', () => {
     renderizarApp('/productos')
     const fila = await screen.findByRole('row', { name: /Jean slim/ })
     const celdas = within(fila).getAllByRole('cell')
-    await waitFor(() => expect(celdas.map((c) => c.getAttribute('data-etiqueta'))).toEqual(['Categoría', 'Precio de venta', 'Costo de compra', 'Estado']))
+    await waitFor(() => expect(celdas.map((c) => c.getAttribute('data-etiqueta'))).toEqual(['Colores', 'Categoría', 'Precio de venta', 'Estado']))
     expect(within(fila).getByRole('rowheader')).toHaveAttribute('data-etiqueta', 'Producto')
     expect(screen.getByRole('table')).toBeInTheDocument()
   })

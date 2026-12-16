@@ -4,6 +4,7 @@ import { productos, variantes } from '../api/servicios.js'
 import { Aviso, AvisoError } from '../componentes/Aviso.jsx'
 import Campo from '../componentes/Campo.jsx'
 import { Cargando, ErrorCarga } from '../componentes/Estados.jsx'
+import Encabezado from '../componentes/Encabezado.jsx'
 import { aEntero, camposDeError } from '../utilidades/errores.js'
 import { useCargar, useEnfocarError, useEnvio, useTitulo } from '../utilidades/hooks.js'
 
@@ -58,11 +59,7 @@ function Formulario({ producto, variante }) {
 
   return (
     <section className="pantalla" aria-labelledby="t-vform">
-      <p className="migas">
-        <Link to="/productos">Productos</Link> / <Link to={`/productos/${producto.id}`}>{producto.nombre}</Link> /{' '}
-        {editando ? variante.sku : 'Nueva variante'}
-      </p>
-      <h1 id="t-vform">{titulo}</h1>
+      <Encabezado id="t-vform" titulo={titulo} migas={<><Link to="/productos">Productos</Link> / <Link to={`/productos/${producto.id}`}>{producto.nombre}</Link> / {editando ? variante.sku : 'Nueva variante'}</>} />
       <AvisoError error={error} titulo="No se guardó la variante" camposMostrados={CAMPOS} />
       <form className="formulario tarjeta" onSubmit={guardar} noValidate ref={formulario}>
         <Campo

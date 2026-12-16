@@ -23,6 +23,13 @@ export function sumarDias(texto, dias) {
   return base === null ? null : aTexto(base + dias * 86_400_000)
 }
 
+// "2026-12-15" -> "Martes 15 de diciembre de 2026"
+export function fechaLarga(texto) {
+  const dia = new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(aUtc(texto))
+  return (dia.charAt(0).toUpperCase() + dia.slice(1)).replace(',', '')
+}
+export const nombreDelMes = (texto) => new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', month: 'long' }).format(aUtc(texto))
+
 export const primerDiaDelMes = (texto) => `${texto.slice(0, 8)}01`
 
 export function mesAnterior(texto) {

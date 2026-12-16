@@ -15,21 +15,31 @@ const TIPOS = [
   ['camiseta', ['camiseta', 'playera', 'polo', 'franela']],
 ]
 
-export function tipoDePrenda(categoria) {
-  const texto = quitarAcentos(categoria)
-  for (const [tipo, palabras] of TIPOS) if (palabras.some((p) => texto.includes(p))) return tipo
-  return 'generica'
+// Accesorios: solo se reconocen por el nombre, cuando la categoría no dice qué prenda es.
+const ACCESORIOS = [
+  ['gorra', ['gorra']],
+  ['sombrero', ['sombrero']],
+  ['cinturon', ['cinturon', 'correa']],
+  ['cartera', ['cartera', 'bolso']],
+]
+
+const buscarTipo = (lista, texto) => lista.find(([, palabras]) => palabras.some((p) => texto.includes(p)))?.[0]
+
+// Manda la categoría; si no alcanza (por ejemplo «Accesorios»), se mira el nombre del producto.
+export function tipoDePrenda(categoria, nombre) {
+  const porNombre = quitarAcentos(nombre)
+  return buscarTipo(TIPOS, quitarAcentos(categoria)) ?? buscarTipo(ACCESORIOS, porNombre) ?? buscarTipo(TIPOS, porNombre) ?? 'generica'
 }
 
 export const NEUTRO = '#a9b4cb'
-// Un solo azul mezclilla (el de la marca) para las prendas de las listas: no sugiere el color real del producto.
+// Azul mezclilla (el de la marca) para cuando no se conoce el color: producto sin variantes, o colores que no cargaron.
 export const AZUL_MEZCLILLA = '#3b5b8f'
 const COLORES = [
   ['mezclilla', '#4a6fa5'], ['marino', '#1f2f5c'], ['celeste', '#8fbbe0'], ['turquesa', '#2fa7a0'], ['azul', '#3f69b5'],
   ['negro', '#262a33'], ['blanco', '#fbfaf6'], ['crema', '#efe5cf'], ['beige', '#d9c29b'], ['gris', '#8d949f'], ['plata', '#c3c9d2'],
   ['vino', '#7a2438'], ['rojo', '#c23b3b'], ['rosa', '#e39aa8'], ['fucsia', '#c8348a'], ['morado', '#6b4a9a'], ['lila', '#b79bd6'],
   ['naranja', '#e4772e'], ['mostaza', '#d9a23a'], ['amarillo', '#f0cc3c'], ['verde', '#4c7a5b'], ['oliva', '#7b7a46'],
-  ['marron', '#7b4b2d'], ['cafe', '#7b4b2d'], ['chocolate', '#5a3622'], ['dorado', '#c9a13b'],
+  ['marron', '#7b4b2d'], ['cafe', '#7b4b2d'], ['chocolate', '#5a3622'], ['dorado', '#c9a13b'], ['natural', '#e0c68f'],
 ]
 
 // Devuelve el tono del nombre de un color. Si no lo conoce, un tono neutro (el nombre siempre se muestra en texto).
@@ -94,6 +104,34 @@ export const DIBUJOS = {
     sombras: ['M5 46h54v4H5Z'],
     lineas: ['M22 32l5 3M26 28l5 3M31 26l5 3'],
     hilos: ['M8 52h48'],
+  },
+  // `suelto`: no va en una percha, cuelga del gancho a esa altura.
+  gorra: {
+    suelto: 14,
+    cuerpo: 'M9 37c-1-14 8-23 21-23s21 8 22 20c6 2 10 5 10 9-7 4-18 2-27-1-9-2-18-2-26-5Z',
+    sombras: ['M52 34c6 2 10 5 10 9-7 4-18 2-27-1 8-1 13-3 17-8Z'],
+    lineas: ['M30 14c-5 6-8 13-8 23', 'M30 14c6 5 9 12 9 22'],
+    hilos: ['M11 34c8 2 15 3 22 5'],
+  },
+  sombrero: {
+    suelto: 13,
+    cuerpo: 'M3 42c0-4 9-7 14-8 1-13 5-21 15-21s14 8 15 21c5 1 14 4 14 8 0 8-58 8-58 0Z',
+    sombras: ['M17 34c4 3 26 3 30 0l-.6-6c-5 3-24 3-28.8 0Z'],
+    lineas: ['M8 43c10 4 38 4 48 0'],
+  },
+  cinturon: {
+    suelto: 9,
+    cuerpo: 'M20 9h9v37c0 4 6 4 6 0V14h9v33c0 14-24 14-24 0Z',
+    lineas: ['M39.5 40v.1M39.5 34v.1M39.5 28v.1'],
+    hilos: ['M22.5 18v28'],
+    hebilla: 'M17.5 8h14v9h-14ZM24.5 8v9',
+  },
+  cartera: {
+    suelto: 13,
+    cuerpo: 'M8 28h11c0-21 26-21 26 0h11l4 25c-10 4-46 4-56 0ZM23 28h18c0-15-18-15-18 0Z',
+    sombras: ['M8 28h48l-3 9c-8 8-34 8-42 0Z'],
+    lineas: ['M11 37c8 8 34 8 42 0'],
+    hilos: ['M8 50c10 3 38 3 48 0'],
   },
   generica: {
     cuerpo: 'M10 22c8-4 36-4 44 0v22c-8 4-36 4-44 0Z',

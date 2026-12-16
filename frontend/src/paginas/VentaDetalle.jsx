@@ -4,6 +4,7 @@ import { Aviso } from '../componentes/Aviso.jsx'
 import { Cargando, ErrorCarga } from '../componentes/Estados.jsx'
 import Tabla from '../componentes/Tabla.jsx'
 import TotalesVenta from '../componentes/TotalesVenta.jsx'
+import Encabezado from '../componentes/Encabezado.jsx'
 import { descuentoTexto, dinero, fechaHora } from '../utilidades/formato.js'
 import { useCargar, useTitulo } from '../utilidades/hooks.js'
 
@@ -54,29 +55,23 @@ export default function VentaDetalle() {
 
   return (
     <section className="pantalla" aria-labelledby="t-vd">
-      <p className="migas">
-        <Link to="/ventas">Ventas</Link> / Venta #{v.id}
-      </p>
+      <Encabezado id="t-vd" titulo={<>Venta #{v.id}</>} migas={<><Link to="/ventas">Ventas</Link> / Venta #{v.id}</>}>
+        <Link className="btn" to="/ventas/nueva">
+          Nueva venta
+        </Link>
+        {hayPendientes ? (
+          <Link className="btn btn-sec" to={`/ventas/${v.id}/devolver`}>
+            Registrar devolución
+          </Link>
+        ) : (
+          <span className="ayuda">Todo lo vendido ya se devolvió.</span>
+        )}
+      </Encabezado>
       {ubicacion.state?.registrada && (
         <Aviso tipo="ok" titulo="Venta registrada" enfocar>
           El stock ya se descontó. Estos son los totales que calculó el sistema.
         </Aviso>
       )}
-      <div className="cabecera">
-        <h1 id="t-vd">Venta #{v.id}</h1>
-        <div className="acciones">
-          <Link className="btn" to="/ventas/nueva">
-            Nueva venta
-          </Link>
-          {hayPendientes ? (
-            <Link className="btn btn-sec" to={`/ventas/${v.id}/devolver`}>
-              Registrar devolución
-            </Link>
-          ) : (
-            <span className="ayuda">Todo lo vendido ya se devolvió.</span>
-          )}
-        </div>
-      </div>
       <div className="tarjeta">
         <dl className="lista-datos">
           <dt>Fecha</dt>

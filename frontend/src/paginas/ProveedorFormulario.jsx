@@ -5,6 +5,7 @@ import { proveedores } from '../api/servicios.js'
 import { AvisoError } from '../componentes/Aviso.jsx'
 import Campo from '../componentes/Campo.jsx'
 import { Cargando, ErrorCarga } from '../componentes/Estados.jsx'
+import Encabezado from '../componentes/Encabezado.jsx'
 import { camposDeError } from '../utilidades/errores.js'
 import { cargarTodas, useCargar, useEnfocarError, useEnvio, useTitulo } from '../utilidades/hooks.js'
 
@@ -47,10 +48,7 @@ function Formulario({ proveedor }) {
   const campos = { ...camposDeError(error), ...locales }
   return (
     <section className="pantalla" aria-labelledby="t-pvform">
-      <p className="migas">
-        <Link to="/proveedores">Proveedores</Link> / {editando ? proveedor.nombre : 'Nuevo proveedor'}
-      </p>
-      <h1 id="t-pvform">{editando ? 'Editar proveedor' : 'Nuevo proveedor'}</h1>
+      <Encabezado id="t-pvform" titulo={editando ? 'Editar proveedor' : 'Nuevo proveedor'} migas={<><Link to="/proveedores">Proveedores</Link> / {editando ? proveedor.nombre : 'Nuevo proveedor'}</>} />
       <AvisoError error={error} titulo="No se guardó el proveedor" camposMostrados={CAMPOS} />
       <form className="formulario tarjeta" onSubmit={guardar} noValidate ref={formulario}>
         <Campo id="pv-nombre" etiqueta="Nombre del proveedor" requerido error={campos.nombre}>
