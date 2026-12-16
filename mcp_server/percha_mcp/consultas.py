@@ -91,9 +91,18 @@ def _fila_de_stock(variante: Variante, producto: Producto, categoria: Categoria)
 
 
 def _listar_stock(sesion: Session, condiciones: list) -> dict[str, Any]:
-    """Una sola sentencia: filas (con tope) y total salen de la misma vista de los datos."""
+    """Una sola sentencia: filas (con tope), total y unidades salen de la misma vista de los datos.
+
+    `unidades` suma el stock de todas las variantes que cumplen, también las que no se muestran.
+    """
     filas = sesion.execute(
-        select(Variante, Producto, Categoria, func.count().over().label("total"))
+        select(
+            Variante,
+            Producto,
+            Categoria,
+            func.count().over().label("total"),
+            func.sum(Variante.stock).over().label("unidades"),
+        )
         .join(Producto, Producto.id == Variante.producto_id)
         .join(Categoria, Categoria.id == Producto.categoria_id)
         .where(*condiciones)
@@ -103,9 +112,10 @@ def _listar_stock(sesion: Session, condiciones: list) -> dict[str, Any]:
     total = filas[0].total if filas else 0
     return {
         "total": total,
+        "unidades": int(filas[0].unidades) if filas else 0,
         "mostrados": len(filas),
         "truncado": total > len(filas),
-        "items": [_fila_de_stock(v, p, c) for v, p, c, _ in filas],
+        "items": [_fila_de_stock(v, p, c) for v, p, c, *_ in filas],
     }
 
 

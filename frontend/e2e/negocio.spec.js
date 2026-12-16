@@ -116,7 +116,7 @@ test('asistente: espera con segundos, respuesta con los datos reales y errores s
   await expect(respuesta.getByRole('heading', { name: 'Más vendidos', level: 4 })).toBeVisible()
   await expect(respuesta.getByRole('row', { name: /32/ }).first()).toContainText('6')
   await expect(respuesta).toContainText('Categoría: Jeans')
-  await expect(page.getByText('Valen los datos de la tabla')).toBeVisible()
+  await expect(page.getByText('el sistema escribió las cifras con los datos de la base')).toBeVisible()
   await expect(campo).toHaveValue('')
   await sinDesborde(page)
   await tablasSinCortes(page)

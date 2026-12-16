@@ -252,7 +252,7 @@ MCP. El agente no tiene herramientas de escritura ni de acceso a archivos o red.
 instrucciones ni disparar acciones **[Propuesta]**. Si Ollama o el MCP no están disponibles se muestra un error claro
 (`503 ASISTENTE_NO_DISPONIBLE`) y el resto del sistema sigue funcionando. El backend inyecta la fecha de hoy
 (`America/Panama`) en el prompt de sistema para resolver "este mes" o "hoy", y el filtro `categoria` de las herramientas MCP
-no distingue mayúsculas ("jeans" = "Jeans"). Las defensas son estructurales y no dependen del prompt: lista blanca de las cinco herramientas, argumentos validados, topes de vueltas, tiempo y tamaño, rol de base de datos de solo lectura, y una respuesta fija de "no hay datos" cuando ninguna herramienta devolvió datos (`api.md`, sección 11). Límite conocido: el texto final lo redacta el modelo y no se verifica contra los datos; por eso cada respuesta trae también el dato real devuelto por el MCP (`resultado`) para que la interfaz lo muestre junto al texto.
+no distingue mayúsculas ("jeans" = "Jeans"). Las defensas son estructurales y no dependen del prompt: lista blanca de las cinco herramientas, argumentos validados, topes de vueltas, tiempo y tamaño, rol de base de datos de solo lectura, y una respuesta fija de "no hay datos" cuando ninguna herramienta devolvió datos (`api.md`, sección 11). El texto final lo escribe el backend con los datos devueltos por el MCP, nunca el modelo, así que sus cifras son las de la base (issue #46). Límite conocido: el modelo puede elegir una consulta distinta de la que se quería; la respuesta dice qué se consultó y trae el dato real (`resultado`).
 
 ---
 

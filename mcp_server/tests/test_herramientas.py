@@ -205,6 +205,9 @@ def test_consultar_stock_tope_de_resultados(servidor, tienda, monkeypatch):
     monkeypatch.setattr(consultas, "TOPE_STOCK", 2)
     obtenido = datos(servidor, "consultar_stock")
     assert (obtenido["total"], obtenido["mostrados"], obtenido["truncado"]) == (6, 2, True)
+    # Las unidades son las de todas las variantes que cumplen, no solo las mostradas.
+    todas = sum(v["stock"] for v in _variantes_de_la_api(tienda))
+    assert obtenido["unidades"] == todas > sum(i["stock"] for i in obtenido["items"])
     assert len(obtenido["items"]) == 2
 
 
@@ -267,6 +270,7 @@ def test_filtros_vacios_equivalen_a_sin_filtro(servidor, tienda):
 
 def test_un_texto_con_sql_es_un_valor_no_codigo(servidor, tienda):
     resultado = datos(servidor, "consultar_stock", producto="'; DROP TABLE variantes; --")
+    assert resultado["unidades"] == 0
     assert resultado["items"] == []
     assert datos(servidor, "consultar_stock")["total"] == 6
 

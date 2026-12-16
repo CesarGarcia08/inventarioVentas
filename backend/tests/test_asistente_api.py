@@ -12,6 +12,13 @@ from tests.asistente_falsos import McpFalso, ModeloConGuion, decir, llamar
 
 RUTA = "/api/asistente/consultas"
 PREGUNTA = {"pregunta": "¿Qué tallas de jeans se vendieron más este mes?"}
+TALLAS = {
+    "agrupar_por": "talla",
+    "desde": "2026-12-01",
+    "hasta": "2026-12-31",
+    "categoria": {"id": 3, "nombre": "Jeans"},
+    "items": [{"clave": "32", "unidades": 14}],
+}
 ARGS = {"categoria": "Jeans", "desde": "2026-12-01", "hasta": "2026-12-31", "agrupar_por": "talla"}
 
 
@@ -21,9 +28,9 @@ def usar(api, agente):
 
 
 def agente_ok(modelo=None, mcp=None):
-    mcp = mcp or McpFalso({"mas_vendidos": {"items": [{"grupo": "32", "unidades": 14}]}})
+    mcp = mcp or McpFalso({"mas_vendidos": TALLAS})
     modelo = modelo or ModeloConGuion(
-        llamar("mas_vendidos", **ARGS), decir("La talla 32 fue la más vendida (14 unidades).")
+        llamar("mas_vendidos", **ARGS), decir("La talla 30 fue la más vendida (99 unidades).")
     )
     return Agente(modelo, mcp.fabrica())
 
@@ -33,12 +40,15 @@ def test_el_administrador_recibe_la_respuesta_con_las_herramientas_usadas(api, a
     respuesta = api.post(RUTA, json=PREGUNTA, headers=admin)
     assert respuesta.status_code == 200, respuesta.text
     assert respuesta.json() == {
-        "respuesta": "La talla 32 fue la más vendida (14 unidades).",
+        "respuesta": (
+            "Tallas más vendidas de Jeans del 01/12/2026 al 31/12/2026, "
+            "ya restadas las devoluciones:\n- Talla 32: 14 unidades"
+        ),
         "herramientas_usadas": [
             {
                 "nombre": "mas_vendidos",
                 "argumentos": ARGS,
-                "resultado": {"items": [{"grupo": "32", "unidades": 14}]},
+                "resultado": TALLAS,
             }
         ],
     }

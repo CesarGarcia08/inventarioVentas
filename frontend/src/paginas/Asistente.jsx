@@ -205,7 +205,7 @@ export default function Asistente() {
               <h3>Respuesta del asistente</h3>
               <p className="texto-plano">{h.respuesta.respuesta}</p>
               {h.respuesta.herramientas_usadas?.length > 0 && (
-                <p className="nota-ia">Este texto lo redactó una IA y puede equivocarse. Valen los datos de la tabla.</p>
+                <p className="nota-ia">La IA eligió qué consultar y el sistema escribió las cifras con los datos de la base. Revisa que la consulta sea la que querías.</p>
               )}
               <h3>Datos reales de la base</h3>
               {Array.isArray(h.respuesta.herramientas_usadas) && h.respuesta.herramientas_usadas.length > 0 ? (

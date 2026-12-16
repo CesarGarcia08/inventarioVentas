@@ -70,7 +70,7 @@ function Recorte({ resultado, mostradosTotal }) {
 
 function Stock({ resultado, nombre }) {
   const items = filas(resultado.items)
-  const mostradosTotal = hayNumero(resultado.mostrados) && hayNumero(resultado.total) ? `${resultado.mostrados} de ${resultado.total} variantes` : null
+  const mostradosTotal = hayNumero(resultado.mostrados) && hayNumero(resultado.total) ? `${resultado.mostrados} de ${resultado.total} variantes${hayNumero(resultado.unidades) ? `, ${resultado.unidades} unidades en total` : ''}` : null
   return (
     <>
       <Recorte resultado={resultado} mostradosTotal={mostradosTotal} />

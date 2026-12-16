@@ -20,8 +20,7 @@ class ConsultaEntrada(BaseModel):
 class HerramientaUsada(BaseModel):
     nombre: str
     argumentos: dict[str, Any]
-    # El dato real que devolvió el MCP (acotado). Es lo verificable; la `respuesta` la redacta el
-    # modelo y no se comprueba contra estos datos.
+    # El dato real que devolvió el MCP (acotado). El backend escribe la `respuesta` con él.
     resultado: Any
 
 
