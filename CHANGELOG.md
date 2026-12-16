@@ -2,7 +2,9 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-15
+
+Primera versión completa: la entrega final.
 
 ### Fixed
 
@@ -10,6 +12,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Added
 
+- README final con los módulos y la lista de entregables, presentación de 5 láminas y guion de 4 minutos en `docs/presentacion/` (issue #18).
 - Validación completa de los criterios de aceptación con el sistema real, en `docs/validacion.md` (issue #17).
 - Datos de demostración (issue #17): `python -m app.preparar_demo` (desde `backend/`) prepara la base `percha_demo` con datos ficticios de una tienda de ropa en Panamá: 5 categorías, 13 productos y 52 variantes, 4 proveedores, compras, ventas de los últimos 45 días relativas a hoy en `America/Panama` (con hoy, ayer, el mes anterior, devoluciones y un día del mes con neto negativo), promociones vigentes (una por categoría y una de toda la tienda), una vencida y un descuento limitado por el costo, y variantes con stock bajo y agotadas. Usa los servicios reales dentro de una sola transacción (nada a medias), con semilla fija y repetible, y reubica por SQL las fechas de cada documento y de sus movimientos. Se niega a tocar una base cuyo nombre real no termine en `_demo` (nunca `percha`), pide las contraseñas por teclado (usuarios fijos `admin@percha.test` y `vendedor@percha.test`), no manda ningún webhook ni correo (las alertas resultantes quedan `fallida` con el motivo, no `enviada`), deja la prenda `JEAN-32` a una unidad de su stock mínimo para la demostración en vivo, da al rol `mcp_lector` (si existe) los mismos `SELECT` del script del MCP y nunca imprime URLs ni claves. Si la base no existe explica cómo crearla en pgAdmin y sale con código 3. Pruebas en `tests/test_preparar_demo.py` y sección «Preparar la demostración» del README.
 - Pantalla de Inicio según el rol: el administrador ve ventas de hoy, ganancia del mes, alertas, más vendidos y ventas recientes; el vendedor ve sus tareas, promociones vigentes, búsqueda de prendas y ventas recientes. Menú lateral que se reduce a solo iconos al tocar el logo (issue #40).
