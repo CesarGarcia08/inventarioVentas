@@ -5,6 +5,7 @@ Sistema web de inventario y ventas para una tienda de ropa pequeña (Percha). Pr
 - [Plan del proyecto](PROYECTO.md)
 - [Problema y outcome](specs/outcome.md)
 - [Arquitectura original](docs/arquitectura-original.jpg)
+- [Validación completa](docs/validacion.md)
 
 ## Estado
 
