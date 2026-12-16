@@ -92,10 +92,9 @@ def test_el_cliente_real_llama_la_herramienta_y_cierra_el_proceso(falso):
         decir("La talla 32 fue la más vendida."),
     )
     resultado = preguntar(agente(modelo))
-    assert resultado.respuesta == "La talla 32 fue la más vendida."
     assert resultado.herramientas_usadas[0]["nombre"] == "mas_vendidos"
-    visto = modelo.llamadas[1]["mensajes"][-1]["content"]
-    assert '"unidades":14' in visto  # el dato salió del MCP
+    assert "'unidades': 14" in str(resultado.herramientas_usadas[0]["resultado"])  # salió del MCP
+    assert "fue la más vendida" not in resultado.respuesta  # el texto del modelo no se entrega
     assert esperar_cierre(int(archivo_pid.read_text())), "el proceso MCP quedó vivo"
 
 

@@ -81,7 +81,7 @@ describe('Asistente: formulario', () => {
 })
 
 describe('Asistente: datos reales de cada herramienta', () => {
-  it('stock_bajo: tabla con las variantes de la API y el aviso de que lo redactó una IA', async () => {
+  it('stock_bajo: tabla con las variantes de la API y la nota de que la IA eligió la consulta', async () => {
     const { usuario } = await abrir()
     await preguntar(usuario, '¿Qué productos hay que reponer porque tienen stock bajo?')
     const articulo = (await screen.findByRole('heading', { name: 'Datos reales de la base', level: 3 })).closest('article')
@@ -89,8 +89,8 @@ describe('Asistente: datos reales de cada herramienta', () => {
     const tabla = within(articulo).getByRole('region', { name: 'Variantes con stock bajo' })
     expect(within(tabla).getByRole('row', { name: /JEAN-32-NEG/ })).toHaveTextContent('Stock bajo')
     expect(within(tabla).getByRole('row', { name: /JEAN-34-NEG/ })).toHaveTextContent('Agotado')
-    expect(within(articulo).getByText(/Valen los datos de la tabla/)).toBeInTheDocument()
-    expect(within(articulo).getByText(/redactó una IA y puede equivocarse/)).toBeInTheDocument()
+    expect(within(articulo).getByText(/el sistema escribió las cifras con los datos de la base/)).toBeInTheDocument()
+    expect(within(articulo).getByText(/Revisa que la consulta sea la que querías/)).toBeInTheDocument()
     expect(articulo.textContent).not.toMatch(/variante_id|"items"|\{"/)
   })
 

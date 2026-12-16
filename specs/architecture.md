@@ -39,7 +39,7 @@ flowchart TD
 | Base de datos | PostgreSQL 17, acceso mediante ORM (SQLAlchemy 2, Alembic **[Propuesta]**) | Fuente única de verdad; garantiza integridad con claves, `UNIQUE` y `CHECK` (ver [`data-model.md`](data-model.md)). | Todos |
 | n8n | n8n | Recibe el webhook de stock bajo y avisa al administrador. No lee ni escribe en la base. | M7 |
 | Notificación | Correo (decisión de César; el diagrama permitía Telegram o correo). La credencial SMTP vive solo en n8n, nunca en el repositorio. | Aviso al administrador. | M7 |
-| Agente de IA | Ollama con `qwen2.5:3b` (por defecto, `OLLAMA_MODELO`; el diagrama original decía `qwen3:4b`, ADR-08), cliente MCP. **[Propuesta]** código en `backend/app/agent/` | Convierte la pregunta del administrador en llamadas a herramientas MCP y redacta la respuesta solo con esos datos. | M8 |
+| Agente de IA | Ollama con `qwen2.5:3b` (por defecto, `OLLAMA_MODELO`; el diagrama original decía `qwen3:4b`, ADR-08), cliente MCP. **[Propuesta]** código en `backend/app/agent/` | Convierte la pregunta del administrador en llamadas a herramientas MCP. La respuesta la escribe el backend con esos datos (ADR-09). | M8 |
 | Servidor MCP | Python y uv, proceso aparte (`mcp_server/`, SDK oficial `mcp`, transporte stdio) | Expone `consultar_stock`, `stock_bajo`, `ventas_por_periodo`, `mas_vendidos` y `valor_inventario`. Se conecta con un usuario de PostgreSQL de solo lectura **[Propuesta]** sin acceso a `usuarios`. | M8 |
 
 Reglas de la arquitectura:
@@ -92,7 +92,7 @@ Si falta stock en cualquier artículo: `409 STOCK_INSUFICIENTE` y no se guarda n
 2. El backend (solo rol administrador) pasa la pregunta al agente.
 3. El agente elige herramientas MCP (por ejemplo `mas_vendidos` con categoría "jeans", período del mes, agrupado por talla).
 4. El servidor MCP consulta PostgreSQL con su usuario de solo lectura y devuelve los datos.
-5. El agente redacta la respuesta solo con esos datos. Si Ollama o el MCP no responden, el backend devuelve `503 ASISTENTE_NO_DISPONIBLE` y el resto del sistema sigue. Si pasa el tiempo máximo, `504 ASISTENTE_TIEMPO_AGOTADO`. El backend lanza el MCP como proceso hijo por stdio (con su propia venv y solo `MCP_DATABASE_URL` en el entorno), lo cierra al terminar y atiende una pregunta a la vez; el detalle está en `api.md`, sección 11.
+5. El backend escribe la respuesta con esos datos, con una plantilla por herramienta; el modelo no redacta (ADR-09). Si Ollama o el MCP no responden, el backend devuelve `503 ASISTENTE_NO_DISPONIBLE` y el resto del sistema sigue. Si pasa el tiempo máximo, `504 ASISTENTE_TIEMPO_AGOTADO`. El backend lanza el MCP como proceso hijo por stdio (con su propia venv y solo `MCP_DATABASE_URL` en el entorno), lo cierra al terminar y atiende una pregunta a la vez; el detalle está en `api.md`, sección 11.
 
 ## 4. Diferencias con el diagrama original
 

@@ -33,10 +33,9 @@ CA-M7-05 (correo real desde n8n) lo confirmó César el 15/12/2026 al configurar
 
 ## Limitaciones encontradas
 
-- **El texto del asistente puede equivocarse aunque el dato sea correcto.** En esta corrida dijo que había 5 prendas con stock
-  bajo y listó 5, cuando la herramienta devolvió 6; y llamó «después de restar las devoluciones» al total bruto, aunque dio
-  bien el neto. Por eso la pantalla muestra junto al texto los datos reales de la base, que son los que valen.
-- **Tampoco suma bien las existencias.** Ante «¿Hay jeans talla 32 en bodega?» contestó que sí, lo correcto, pero dijo 23 unidades:
-  es el stock de una sola variante. Entre las cinco que devolvió la herramienta hay 79.
+- **El asistente escribía mal algunas cifras; corregido en el issue #46.** En esta corrida dijo 5 prendas con stock bajo (eran 6),
+  llamó neto al total bruto y dijo 23 jeans talla 32 cuando había 79. La consulta siempre fue correcta: fallaba la redacción del
+  modelo. Ahora la respuesta la escribe el sistema con los datos de la base, y hay pruebas automatizadas de ello.
+- **El asistente puede elegir una consulta distinta de la que se quería.** Por eso la respuesta dice qué consultó.
 - La primera pregunta tarda más porque carga el modelo: conviene hacer una antes de la demostración.
 - No se probó con lector de pantalla.

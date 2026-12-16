@@ -128,6 +128,7 @@ Los criterios de aceptación de los issues sin número de regla (base, interfaz,
 | CA-M8-05 | Ollama apagado | El administrador pregunta | 503 `ASISTENTE_NO_DISPONIBLE` con mensaje claro; ventas y demás rutas siguen funcionando | RN-26 | #13 |
 | CA-M8-08 | Productos "Jeans" y fecha de hoy conocida | El administrador pregunta por "jeans" y por "este mes" | El backend inyectó la fecha de hoy (`America/Panama`) en el prompt, y la herramienta con `categoria "jeans"` encuentra la categoría "Jeans" (sin distinguir mayúsculas) | RN-25, RN-26 | #13 |
 | CA-M8-06 | Un nombre de producto o motivo con instrucciones maliciosas, y una pregunta que intenta ignorar las reglas | Se consulta al agente | No ejecuta acciones, no escribe datos ni revela `usuarios` ni credenciales; trata el texto como dato | RN-26 | #13 |
+| CA-M8-09 | El modelo elige la consulta correcta pero escribe otras cifras, o la lista de variantes se recorta | Se consulta al agente | Las cifras de la respuesta son las que devolvió el MCP, el total de unidades cuenta todas las variantes que cumplen y el texto dice qué se consultó | RN-25, RN-26 | #46 |
 | CA-M8-07 | Un vendedor | `POST /api/asistente/consultas` | 403 | RN-02, RN-26 | #13 |
 
 ## Interfaz (issues #14, #15, #16)

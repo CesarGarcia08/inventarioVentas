@@ -24,7 +24,7 @@ Proyecto terminado: los ocho módulos aprobados funcionan y están validados con
 
 El vendedor nunca recibe costos ni entra a compras, ajustes, reportes, alertas o asistente. El contrato de la API está en [`specs/api.md`](specs/api.md).
 
-**Limitación conocida:** el texto que redacta el modelo local puede equivocarse, sobre todo al sumar o contar. La pantalla muestra junto a la respuesta los datos reales que devolvió la base, que son los que valen.
+**Limitación conocida:** las cifras del asistente salen de la base, pero el modelo local puede elegir una consulta distinta de la que se quería. La respuesta dice qué se consultó y la pantalla muestra los datos al lado.
 
 ## Entregables
 
@@ -227,7 +227,7 @@ Las pruebas del rol y de la conexión por stdio crean `mcp_lector_test` con el m
 
 ## Asistente de IA (consultas en lenguaje natural)
 
-`POST /api/asistente/consultas` (solo administrador, `api.md` sección 11) responde preguntas como "¿Qué tallas de jeans se vendieron más este mes?". El código está en `backend/app/agent/`: Ollama con `qwen2.5:3b` decide qué herramientas llamar y el backend las ejecuta como cliente MCP por stdio contra `mcp_server`, que lanza como proceso hijo por pregunta (con `mcp_server/.venv`, `python -m percha_mcp`, solo con `MCP_DATABASE_URL` en su entorno; nunca recibe `JWT_SECRET` ni `DATABASE_URL`) y cierra siempre. Solo existen las cinco herramientas de solo lectura y cada respuesta trae el dato real que devolvieron (`resultado`). **El texto lo redacta el modelo (4B) y no se verifica contra esos datos**: puede equivocarse, así que las cifras importantes deben contrastarse con `resultado` o con los reportes. Si ninguna herramienta devolvió datos el asistente dice que no hay datos; si el resultado fue muy grande se recorta (presupuesto de contexto de `num_ctx` 4096) y la respuesta lo avisa. El backend agrega a sus dependencias `mcp` y `httpx2` (ADR-07).
+`POST /api/asistente/consultas` (solo administrador, `api.md` sección 11) responde preguntas como "¿Qué tallas de jeans se vendieron más este mes?". El código está en `backend/app/agent/`: Ollama con `qwen2.5:3b` decide qué herramientas llamar y el backend las ejecuta como cliente MCP por stdio contra `mcp_server`, que lanza como proceso hijo por pregunta (con `mcp_server/.venv`, `python -m percha_mcp`, solo con `MCP_DATABASE_URL` en su entorno; nunca recibe `JWT_SECRET` ni `DATABASE_URL`) y cierra siempre. Solo existen las cinco herramientas de solo lectura y cada respuesta trae el dato real que devolvieron (`resultado`). **El texto lo escribe el backend con esos datos, no el modelo** (ADR-09), así que las cifras son las de la base. Si ninguna herramienta devolvió datos el asistente dice que no hay datos; si la lista es muy larga se recorta (presupuesto de contexto de `num_ctx` 4096) y la respuesta dice cuántas filas se muestran. El backend agrega a sus dependencias `mcp` y `httpx2` (ADR-07).
 
 Para usarlo:
 
