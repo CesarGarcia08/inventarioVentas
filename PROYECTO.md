@@ -309,7 +309,6 @@ inventarioVentas/
 │   ├── tests/
 │   └── pyproject.toml
 ├── frontend/               # Aplicación React
-├── scripts/                # Datos de demostración
 ├── mcp_server/             # Servidor MCP de solo lectura y sus pruebas
 ├── docs/
 │   ├── arquitectura-original.jpg

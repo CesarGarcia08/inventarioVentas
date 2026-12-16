@@ -5,6 +5,7 @@ Sistema web de inventario y ventas para una tienda de ropa pequeña (Percha). Pr
 - [Plan del proyecto](PROYECTO.md)
 - [Problema y outcome](specs/outcome.md)
 - [Arquitectura original](docs/arquitectura-original.jpg)
+- [Validación completa](docs/validacion.md)
 
 ## Estado
 
@@ -65,6 +66,32 @@ uv run python -m app.crear_usuario --nombre "Ana Pérez" --email ana@percha.test
 ```
 
 `--rol` es `administrador` o `vendedor`. Con ese usuario: `POST /api/auth/login` devuelve un token que se envía como `Authorization: Bearer <token>`.
+
+### Preparar la demostración
+
+`python -m app.preparar_demo` deja una base aparte, `percha_demo`, con datos ficticios de una tienda de ropa en Panamá, listos para la demostración: 5 categorías (incluida Jeans), 13 productos con varias tallas y colores (52 variantes), 4 proveedores, compras, unas 170 ventas repartidas en los últimos 45 días **respecto de hoy** (zona `America/Panama`), con ventas de hoy, de ayer y del mes anterior, varias devoluciones (en el mes actual hay un día con neto negativo), 6 promociones vigentes (una por categoría y una de toda la tienda) y una vencida, un artículo con descuento limitado por el costo (RN-19), variantes con stock bajo y agotadas. Todo se crea con los servicios reales (`app/services/`), así que se cumplen las reglas y el stock es igual a la suma de los movimientos; después solo se reponen las fechas de cada documento y de sus movimientos para repartir la historia. La semilla es fija: el mismo día da siempre el mismo resultado.
+
+**1. Crear la base en pgAdmin (una vez).** El usuario de la aplicación no tiene `CREATEDB`, así que la crea un administrador: en pgAdmin, conectado como `postgres`, clic derecho en *Databases > Create > Database...*; *Database* `percha_demo`; *Owner* `percha` (el mismo usuario de `DATABASE_URL`); en la pestaña *Definition*, *Encoding* UTF8 y el mismo *Collation* y *Character type* que la base `percha` (míralos en sus *Properties*; no uses `C`). Guarda. Si no existe, el comando lo dice con estos pasos y termina con un código distinto de 0.
+
+**2. Correr el comando el mismo día de la demostración** (las fechas se calculan desde hoy: si lo corriste ayer, repítelo para que haya ventas de hoy; desde `backend/`; con el backend de la base demo apagado, porque vacía las tablas):
+
+```powershell
+cd backend
+uv run python -m app.preparar_demo
+```
+
+Toma `DATABASE_URL` del `.env` y cambia **solo** el nombre de la base a `percha_demo`. Se niega a seguir si la base a la que de verdad se conecta (`SELECT current_database()`) no termina en `_demo`: nunca escribe en `percha`. Pide por teclado, con repetición, la contraseña del administrador y la del vendedor (mínimo 8 caracteres; no existen por defecto y no quedan en el repositorio ni se muestran). Aplica las migraciones hasta `head`, vacía los datos y los crea todo en una sola transacción: si algo falla no queda nada a medias, y se puede repetir las veces que quieras con el mismo resultado. Al final imprime el resumen (registros por tabla, ventas y neto del mes, el SKU de la demostración y los correos) sin mostrar URLs ni claves.
+
+| Usuario | Correo | Rol |
+|---|---|---|
+| Carmen Rodríguez | `admin@percha.test` | administrador |
+| Luis Batista | `vendedor@percha.test` | vendedor |
+
+La prenda para la demostración en vivo es el SKU **`JEAN-32`** (Jean slim fit, talla 32, azul): queda a **una** unidad de su stock mínimo (stock 6, mínimo 5) y sin alerta abierta, así que una venta de 1 unidad dispara la alerta y, con n8n encendido, el correo. Preparar la demostración **nunca** manda un webhook ni un correo, aunque el `.env` tenga `N8N_WEBHOOK_URL`: las alertas que resultan (las variantes con stock bajo o agotadas) quedan `fallida` con el motivo «No enviada: alerta creada al preparar la demostración, sin avisar a n8n», nunca `enviada`. Si el rol `mcp_lector` existe, el comando le da en `percha_demo` los mismos `SELECT` que `mcp_server/sql/crear_rol_mcp_lector.sql` (nunca sobre `usuarios`); si no existe, lo avisa y sigue, y el asistente de IA no podrá consultar esa base hasta que un administrador de PostgreSQL ejecute ese script en `percha_demo`.
+
+**3. Apuntar el `.env` a la base demo.** Cambia el nombre de la base a `percha_demo` en `DATABASE_URL` y en `MCP_DATABASE_URL` (la clave y el usuario no cambian) y reinicia el backend. **Para volver a los datos reales**, vuelve a poner `percha` en esas dos variables y reinicia: la base `percha` no se tocó.
+
+Las pruebas (`tests/test_preparar_demo.py`) siembran `percha_test` con la misma función (`sembrar(..., sufijo="_test")`), comprueban que el comando se niega ante otras bases y que no sale ningún webhook.
 
 ### Pruebas y análisis del backend
 
