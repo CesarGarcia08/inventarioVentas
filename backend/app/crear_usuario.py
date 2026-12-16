@@ -1,4 +1,4 @@
-"""Crea un usuario desde la terminal (la API de usuarios está diferida).
+"""Crea un usuario desde la terminal (la única forma de crear un administrador).
 
 Uso, desde backend/:
     uv run python -m app.crear_usuario --nombre "Ana Pérez" --email ana@percha.test \

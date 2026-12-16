@@ -10,7 +10,7 @@ describe('roles', () => {
     renderizarApp('/productos')
     const menu = await screen.findByRole('navigation', { name: 'Menú principal' })
     const enlaces = within(menu).getAllByRole('link').map((a) => a.textContent)
-    expect(enlaces).toEqual(['Inicio', 'Productos', 'Categorías', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones', 'Proveedores', 'Compras', 'Ajustar inventario', 'Movimientos', 'Reportes', 'Alertas de stock', 'Asistente de IA'])
+    expect(enlaces).toEqual(['Inicio', 'Productos', 'Categorías', 'Nueva venta', 'Ventas', 'Devoluciones', 'Promociones', 'Proveedores', 'Compras', 'Ajustar inventario', 'Movimientos', 'Reportes', 'Alertas de stock', 'Asistente de IA', 'Vendedores', 'Mi perfil'])
     expect(screen.queryByText('Más adelante')).not.toBeInTheDocument()
   })
 
@@ -36,7 +36,7 @@ describe('roles', () => {
     renderizarApp('/reportes?desde=2026-12-01&hasta=2026-12-15', { rol: 'vendedor', api })
     expect(await screen.findByText(/solo para administradores/)).toBeInTheDocument()
     const menu = screen.getByRole('navigation', { name: 'Menú principal' })
-    for (const nombre of ['Reportes', 'Alertas de stock', 'Asistente de IA']) expect(within(menu).queryByRole('link', { name: nombre })).not.toBeInTheDocument()
+    for (const nombre of ['Reportes', 'Alertas de stock', 'Asistente de IA', 'Vendedores', 'Mi perfil']) expect(within(menu).queryByRole('link', { name: nombre })).not.toBeInTheDocument()
     expect(within(menu).queryByRole('heading', { name: 'Negocio', hidden: true })).not.toBeInTheDocument()
     expect(api.solicitudes.filter((s) => /reportes|alertas|asistente/.test(s.ruta))).toEqual([])
   })

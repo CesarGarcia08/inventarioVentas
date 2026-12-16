@@ -102,6 +102,7 @@ export const api = {
   get: (ruta, opciones) => solicitar('GET', ruta, opciones),
   post: (ruta, cuerpo, opciones) => solicitar('POST', ruta, { ...opciones, cuerpo }),
   patch: (ruta, cuerpo, opciones) => solicitar('PATCH', ruta, { ...opciones, cuerpo }),
+  borrar: (ruta, opciones) => solicitar('DELETE', ruta, opciones),
 }
 
 // Consulta /api/salud (no usa el formato de error). Devuelve 'ok' o 'degradado'; lanza si la API no responde.

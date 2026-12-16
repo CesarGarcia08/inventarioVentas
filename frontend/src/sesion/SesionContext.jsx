@@ -106,6 +106,7 @@ export function ProveedorSesion({ children }) {
       salidaManual,
       esAdministrador: usuario?.rol === 'administrador',
       iniciarSesion,
+      actualizarUsuario: setUsuario, // tras editar el perfil, el menú muestra el nombre nuevo
       cerrarSesion: () => cerrar(null, true),
       descartarAviso: () => setAviso(null),
     }),

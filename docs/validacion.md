@@ -19,7 +19,7 @@ local hizo de n8n. Los criterios están en [`specs/acceptance-criteria.md`](../s
 
 | Módulo | Recorrido con el sistema real | Solo con pruebas automatizadas |
 |---|---|---|
-| M1 Usuarios | CA-M1-01, 03, 04 (sin token y alterado), 05 (23 rutas) | CA-M1-02, 06, 07 y token vencido |
+| M1 Usuarios | CA-M1-01, 03, 04 (sin token y alterado), 05 (23 rutas) | CA-M1-02, 06, 07 y token vencido; CA-M1-08 a 13 (issue #48, posterior al recorrido) |
 | M2 Catálogo | CA-M2-01 a 07 | - |
 | M3 Compras | CA-M3-01 a 04 | - |
 | M4 Ventas y devoluciones | CA-M4-01 a 15 | - |

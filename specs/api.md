@@ -33,6 +33,8 @@ Reglas en [`business-rules.md`](business-rules.md) (RN-xx); modelo en [`data-mod
 | 409 | `STOCK_INSUFICIENTE` | Falta stock (venta, ajuste) |
 | 409 | `PRODUCTO_INACTIVO` | Venta de producto inactivo |
 | 409 | `SKU_DUPLICADO`, `VARIANTE_DUPLICADA`, `NOMBRE_DUPLICADO` | Violación de unicidad |
+| 409 | `EMAIL_DUPLICADO` | Ya hay un usuario con ese correo; `detalle: {"campo": "email"}` |
+| 409 | `USUARIO_CON_HISTORIAL` | Se intentó eliminar a un vendedor que ya registró operaciones |
 | 409 | `DEVOLUCION_EXCEDE_VENDIDO` | Más unidades de las vendidas, contando devoluciones anteriores (RN-15); `detalle` lista `{detalle_venta_id, vendido, ya_devuelto, solicitado}` |
 | 422 | `VALIDACION_FALLIDA` | Cuerpo o parámetros inválidos; `detalle` lista `{campo, problema}` (incluye motivo vacío, campos prohibidos como `stock` o `descuento`, `precio_venta < precio_costo`, fechas de promoción invertidas, artículo repetido) |
 | 422 | `SIN_DIFERENCIA` | Conteo físico igual al stock (RN-21) |
@@ -47,6 +49,8 @@ Reglas en [`business-rules.md`](business-rules.md) (RN-xx); modelo en [`data-mod
 | Salud | `GET /api/salud` | público | público |
 | M1 | `POST /api/auth/login` | público | público |
 | M1 | `GET /api/auth/yo` | Sí | Sí |
+| M1 | `PATCH /api/auth/yo` (perfil propio) | Sí | 403 |
+| M1 | `GET, POST /api/vendedores`; `GET, PATCH, DELETE /api/vendedores/{id}` | Sí | 403 |
 | M2 | `GET /api/categorias` | Sí | Sí |
 | M2 | `POST /api/categorias`; `PATCH /api/categorias/{id}` | Sí | 403 |
 | M2 | `GET /api/productos`; `GET /api/productos/{id}` | Sí | Sí (solo activos, sin costo) |
@@ -97,7 +101,20 @@ Devuelve el usuario del token: `{"id": 1, "nombre": "Ana Pérez", "email": "..."
 
 Cada solicitud protegida recarga al usuario de la base: desactivarlo o cambiarle el rol se aplica de inmediato, sin esperar a que venza el token.
 
-Los usuarios se crean con el comando `python -m app.crear_usuario` (pide la contraseña por teclado; ver README) y, para la demostración, con el script de datos; la gestión de usuarios por API está diferida (ver `business-rules.md`).
+Los usuarios se crean con el comando `python -m app.crear_usuario` (pide la contraseña por teclado; ver README) y, para la demostración, con el script de datos; los vendedores se gestionan además desde la aplicación (abajo). Un administrador solo se crea con el comando.
+
+### PATCH /api/auth/yo
+Solo el administrador cambia su propio perfil: `{nombre?, email?, password_nueva?, password_actual?}`, con al menos un campo -> `200` con el mismo objeto que `GET /api/auth/yo`. Cambiar el correo o la contraseña exige `password_actual`; si falta o no es correcta, 422 en ese campo (no 401, que significaría sesión vencida) y no se guarda nada. `rol` y `activo` no se aceptan (422). 409 `EMAIL_DUPLICADO`. Cambiar la contraseña no cierra otras sesiones abiertas: duran hasta que venza su token.
+
+### /api/vendedores (solo administrador)
+Objeto: `{"id": 2, "nombre": "Luis Mora", "email": "luis@percha.test", "activo": true, "creado_en": "2026-12-14T15:30:00-05:00"}`. Nunca lleva la contraseña ni su hash.
+
+- `GET /api/vendedores?activo=&pagina=&tamano=` -> página ordenada por nombre. `GET /api/vendedores/{id}` -> el objeto.
+- `POST /api/vendedores` `{nombre, email, password}` -> `201`. El rol siempre es `vendedor`; enviar `rol` da 422.
+- `PATCH /api/vendedores/{id}` `{nombre?, email?, password?, activo?}` -> `200`. Desactivarlo corta también su sesión abierta. Cambiar la contraseña no cierra una sesión abierta: dura hasta que venza su token.
+- `DELETE /api/vendedores/{id}` -> `204` solo si no tiene historial; si lo tiene, 409 `USUARIO_CON_HISTORIAL`.
+- Nombre de 1 a 100 caracteres; correo de hasta 255, con `@` y sin espacios, guardado en minúsculas; contraseña de 8 a 256, sin recortar. 409 `EMAIL_DUPLICADO`.
+- El id de un administrador responde 404: aquí no se ve ni se cambia a ningún administrador.
 
 ## 5. M2 Catálogo y variantes
 

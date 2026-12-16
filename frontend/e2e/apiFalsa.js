@@ -28,6 +28,11 @@ function paginar(items, consulta) {
 }
 
 export function crearApiFalsa() {
+  const perfilAdmin = {} // lo que el administrador cambió en «Mi perfil»
+  const vendedores = [
+    { id: 2, nombre: 'Luis Mora', email: 'vendedor@percha.test', activo: true, creado_en: ISO('2026-12-01') },
+    { id: 3, nombre: 'Rosa Vega', email: 'rosa@percha.test', activo: false, creado_en: ISO('2026-12-02') },
+  ]
   const categorias = ['Accesorios', 'Blusas', 'Camisetas', 'Chaquetas', 'Faldas', 'Jeans', 'Vestidos'].map((nombre, i) => ({ id: i + 1, nombre }))
   const cat = (nombre) => categorias.find((c) => c.nombre === nombre)
   const productos = [
@@ -526,6 +531,41 @@ export function crearApiFalsa() {
       return { estado: 200, cuerpo: { access_token: u.rol === 'administrador' ? 'token-admin' : 'token-vendedor', token_type: 'bearer', expira_en: 3600, usuario: publico } }
     }, { publica: true }],
     ['GET', /^\/auth\/yo$/, ({ usuario }) => ({ estado: 200, cuerpo: usuario })],
+    ['PATCH', /^\/auth\/yo$/, ({ usuario, cuerpo }) => {
+      const prohibido = soloAdmin(usuario); if (prohibido) return prohibido
+      if ((cuerpo.email || cuerpo.password_nueva) && cuerpo.password_actual !== USUARIOS['admin@percha.test'].password) return invalido('password_actual', 'La contraseña actual no es correcta.')
+      if (vendedores.some((v) => v.email === cuerpo.email?.toLowerCase())) return error(409, 'EMAIL_DUPLICADO', 'Ya existe un usuario con ese correo.', { campo: 'email' })
+      for (const campo of ['nombre', 'email']) if (campo in cuerpo) perfilAdmin[campo] = cuerpo[campo].trim()
+      return { estado: 200, cuerpo: { ...usuario, ...perfilAdmin } }
+    }],
+
+    ['GET', /^\/vendedores$/, ({ usuario, consulta }) => soloAdmin(usuario) ?? { estado: 200, cuerpo: paginar(vendedores.filter((v) => !consulta.activo || String(v.activo) === consulta.activo).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), consulta) }],
+    ['POST', /^\/vendedores$/, ({ usuario, cuerpo }) => {
+      const prohibido = soloAdmin(usuario); if (prohibido) return prohibido
+      const email = cuerpo.email.trim().toLowerCase()
+      if (email in USUARIOS || vendedores.some((v) => v.email === email)) return error(409, 'EMAIL_DUPLICADO', 'Ya existe un usuario con ese correo.', { campo: 'email' })
+      const nuevo = { id: Math.max(...vendedores.map((v) => v.id)) + 1, nombre: cuerpo.nombre.trim(), email, activo: true, creado_en: ISO('2026-12-15') }
+      vendedores.push(nuevo)
+      return { estado: 201, cuerpo: nuevo }
+    }],
+    ['GET', /^\/vendedores\/(\d+)$/, ({ usuario, params }) => {
+      const prohibido = soloAdmin(usuario); if (prohibido) return prohibido
+      const v = vendedores.find((x) => x.id === Number(params[0]))
+      return v ? { estado: 200, cuerpo: v } : noEncontrado('vendedor', Number(params[0]))
+    }],
+    ['PATCH', /^\/vendedores\/(\d+)$/, ({ usuario, cuerpo, params }) => {
+      const prohibido = soloAdmin(usuario); if (prohibido) return prohibido
+      const v = vendedores.find((x) => x.id === Number(params[0])); if (!v) return noEncontrado('vendedor', Number(params[0]))
+      for (const campo of ['nombre', 'email', 'activo']) if (campo in cuerpo) v[campo] = cuerpo[campo]
+      return { estado: 200, cuerpo: { ...v } }
+    }],
+    ['DELETE', /^\/vendedores\/(\d+)$/, ({ usuario, params }) => {
+      const prohibido = soloAdmin(usuario); if (prohibido) return prohibido
+      const i = vendedores.findIndex((x) => x.id === Number(params[0])); if (i < 0) return noEncontrado('vendedor', Number(params[0]))
+      if (vendedores[i].id === 2) return error(409, 'USUARIO_CON_HISTORIAL', 'Este vendedor ya registró operaciones y no se puede eliminar. Desactívalo.')
+      vendedores.splice(i, 1)
+      return { estado: 204, cuerpo: null }
+    }],
 
     ['GET', /^\/categorias$/, () => ({ estado: 200, cuerpo: [...categorias].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')) })],
     ['POST', /^\/categorias$/, ({ usuario, cuerpo }) => {

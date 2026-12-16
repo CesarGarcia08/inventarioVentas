@@ -13,7 +13,7 @@ Proyecto terminado: los ocho módulos aprobados funcionan y están validados con
 
 | Módulo | Qué incluye |
 |---|---|
-| Usuarios y roles | Sesión con JWT, contraseñas Argon2 y permisos de administrador y vendedor en cada ruta |
+| Usuarios y roles | Sesión con JWT, contraseñas Argon2 y permisos de administrador y vendedor en cada ruta. El administrador gestiona a los vendedores y edita su perfil |
 | Catálogo | Categorías, productos y variantes por talla y color, con SKU, stock y stock mínimo |
 | Compras | Proveedores y entradas que suben el stock |
 | Ventas y devoluciones | Descuento, ITBMS y total calculados por el backend; nunca se vende sin stock; devoluciones totales o parciales |
@@ -87,7 +87,7 @@ Con PostgreSQL disponible responde `200` y `{"estado":"ok","base_de_datos":"disp
 
 ### Primer usuario
 
-La API de usuarios está diferida, así que el primer administrador se crea con un comando que pide la contraseña por teclado (mínimo 8 caracteres; no se muestra ni queda en el historial). No hay usuarios ni contraseñas por defecto.
+El primer administrador se crea con un comando que pide la contraseña por teclado (mínimo 8 caracteres; no se muestra ni queda en el historial). No hay usuarios ni contraseñas por defecto. Después, el administrador gestiona a los vendedores en «Vendedores» y cambia sus propios datos en «Mi perfil».
 
 ```powershell
 cd backend

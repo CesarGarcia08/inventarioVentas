@@ -16,6 +16,7 @@ import IniciarSesion from './paginas/IniciarSesion.jsx'
 import Inicio from './paginas/Inicio.jsx'
 import Movimientos from './paginas/Movimientos.jsx'
 import NoEncontrada from './paginas/NoEncontrada.jsx'
+import Perfil from './paginas/Perfil.jsx'
 import ProductoDetalle from './paginas/ProductoDetalle.jsx'
 import ProductoFormulario from './paginas/ProductoFormulario.jsx'
 import Productos from './paginas/Productos.jsx'
@@ -24,6 +25,8 @@ import PromocionFormulario from './paginas/PromocionFormulario.jsx'
 import Promociones from './paginas/Promociones.jsx'
 import Proveedores from './paginas/Proveedores.jsx'
 import Reportes from './paginas/Reportes.jsx'
+import VendedorFormulario from './paginas/VendedorFormulario.jsx'
+import Vendedores from './paginas/Vendedores.jsx'
 import Vender from './paginas/Vender.jsx'
 import VentaDetalle from './paginas/VentaDetalle.jsx'
 import Ventas from './paginas/Ventas.jsx'
@@ -67,6 +70,10 @@ export default function App() {
               <Route path="/reportes" element={<Reportes />} />
               <Route path="/alertas" element={<Alertas />} />
               <Route path="/asistente" element={<Asistente />} />
+              <Route path="/vendedores" element={<Vendedores />} />
+              <Route path="/vendedores/nuevo" element={<VendedorFormulario />} />
+              <Route path="/vendedores/:id/editar" element={<VendedorFormulario />} />
+              <Route path="/perfil" element={<Perfil />} />
             </Route>
             <Route path="*" element={<NoEncontrada />} />
           </Route>

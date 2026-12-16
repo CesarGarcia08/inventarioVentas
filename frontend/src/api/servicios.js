@@ -4,6 +4,15 @@ import { api } from './cliente.js'
 export const autenticacion = {
   iniciarSesion: (email, password) => api.post('/auth/login', { email, password }),
   quienSoy: (opciones) => api.get('/auth/yo', opciones),
+  cambiarPerfil: (datos) => api.patch('/auth/yo', datos),
+}
+
+export const vendedores = {
+  listar: (parametros) => api.get('/vendedores', { parametros }),
+  obtener: (id) => api.get(`/vendedores/${id}`),
+  crear: (datos) => api.post('/vendedores', datos),
+  cambiar: (id, datos) => api.patch(`/vendedores/${id}`, datos),
+  eliminar: (id) => api.borrar(`/vendedores/${id}`),
 }
 
 export const categorias = {

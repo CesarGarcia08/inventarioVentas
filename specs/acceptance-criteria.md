@@ -26,6 +26,12 @@ Los criterios de aceptación de los issues sin número de regla (base, interfaz,
 | CA-M1-05 | Un vendedor autenticado | Llama una ruta de administrador (por ejemplo `POST /api/productos`) | 403 `PERMISO_DENEGADO` en cada ruta marcada 403 de `api.md` | RN-02 | #3 |
 | CA-M1-06 | Un usuario desactivado (se marca `activo = false` en la base de prueba) | Intenta iniciar sesión, y por separado usa un token emitido antes | En ambos casos 403 `USUARIO_INACTIVO` | RN-03 | #3 |
 | CA-M1-07 | Un usuario con correo `ana@x.com` | Se inserta otro con `ANA@x.com` | La base lo rechaza (índice único sobre `lower(email)`) | RN-03 | #3 |
+| CA-M1-08 | Un administrador | Crea un vendedor con nombre, correo y contraseña | El vendedor inicia sesión con rol `vendedor`; la respuesta no lleva la contraseña | RN-01, RN-03 | #48 |
+| CA-M1-09 | Un vendedor existente | El administrador lo edita, desactiva o reactiva | Los cambios se aplican de inmediato; desactivado recibe 403 `USUARIO_INACTIVO` aunque tenga la sesión abierta | RN-03 | #48 |
+| CA-M1-10 | Un vendedor sin historial y otro con historial | El administrador los elimina | El primero se borra; el segundo da 409 `USUARIO_CON_HISTORIAL` y se conserva | RN-03 | #48 |
+| CA-M1-11 | Un vendedor | Llama a `/api/vendedores` o a `PATCH /api/auth/yo`, o escribe la dirección de esas pantallas | 403 `PERMISO_DENEGADO` y la pantalla no se abre | RN-02 | #48 |
+| CA-M1-12 | Un administrador en «Mi perfil» | Cambia su nombre | Se guarda sin pedir contraseña y el menú muestra el nuevo | RN-03 | #48 |
+| CA-M1-13 | Un administrador en «Mi perfil» | Cambia su correo o contraseña | Solo se guarda con su contraseña actual correcta | RN-01, RN-03 | #48 |
 
 ## M2 Catálogo y variantes
 
