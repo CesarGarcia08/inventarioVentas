@@ -36,5 +36,7 @@ CA-M7-05 (correo real desde n8n) lo confirmó César el 15/12/2026 al configurar
 - **El texto del asistente puede equivocarse aunque el dato sea correcto.** En esta corrida dijo que había 5 prendas con stock
   bajo y listó 5, cuando la herramienta devolvió 6; y llamó «después de restar las devoluciones» al total bruto, aunque dio
   bien el neto. Por eso la pantalla muestra junto al texto los datos reales de la base, que son los que valen.
+- **Tampoco suma bien las existencias.** Ante «¿Hay jeans talla 32 en bodega?» contestó que sí, lo correcto, pero dijo 23 unidades:
+  es el stock de una sola variante. Entre las cinco que devolvió la herramienta hay 79.
 - La primera pregunta tarda más porque carga el modelo: conviene hacer una antes de la demostración.
 - No se probó con lector de pantalla.

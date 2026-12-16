@@ -7,9 +7,39 @@ Sistema web de inventario y ventas para una tienda de ropa pequeña (Percha). Pr
 - [Arquitectura original](docs/arquitectura-original.jpg)
 - [Validación completa](docs/validacion.md)
 
-## Estado
+## Qué hace
 
-Backend con FastAPI, PostgreSQL (SQLAlchemy y Alembic), usuarios con contraseñas Argon2, sesión con JWT, roles `administrador` y `vendedor` (`POST /api/auth/login`, `GET /api/auth/yo`), catálogo de categorías, productos y variantes (`/api/categorias`, `/api/productos`, `/api/variantes`), inventario con ajustes por daño, extravío o conteo físico y la lista de movimientos (`POST /api/inventario/ajustes`, `GET /api/inventario/movimientos`, y `stock_inicial` al crear una variante), proveedores y compras que aumentan el stock de forma atómica (`/api/proveedores`, `/api/compras`), ventas con ITBMS que descuentan el stock de forma atómica y sin vender por encima del stock (`POST /api/ventas/calcular`, `/api/ventas`), promociones por temporada o por categoría que se aplican solas en la venta sin bajar del costo (`/api/promociones`, `/api/promociones/vigentes`), devoluciones totales o parciales de una venta que reingresan el stock y calculan el reembolso con los valores congelados de la venta (`/api/devoluciones`), reportes de ventas por día, ganancia (ventas sin ITBMS menos el costo congelado, descontando devoluciones), más vendidos y valor del inventario solo para el administrador (`/api/reportes/ventas-por-dia`, `/ganancia`, `/mas-vendidos`, `/valor-inventario`) y `GET /api/salud`, y el servidor MCP de solo lectura con cinco herramientas de consulta (`mcp_server/`, ver abajo). El frontend React muestra el estado de la API y de PostgreSQL. Las alertas de stock bajo se registran en `alertas_stock` y avisan por correo con un flujo de n8n (`GET /api/alertas-stock`, `automations/n8n/`, ver abajo). Un asistente de IA responde preguntas del administrador consultando por MCP con Ollama (`POST /api/asistente/consultas`, ver abajo). El frontend tiene además las pantallas de reportes, alertas de stock y asistente de IA, solo para el administrador (issue #16).
+Proyecto terminado: los ocho módulos aprobados funcionan y están validados contra sus criterios de aceptación ([resultados](docs/validacion.md)).
+
+| Módulo | Qué incluye |
+|---|---|
+| Usuarios y roles | Sesión con JWT, contraseñas Argon2 y permisos de administrador y vendedor en cada ruta |
+| Catálogo | Categorías, productos y variantes por talla y color, con SKU, stock y stock mínimo |
+| Compras | Proveedores y entradas que suben el stock |
+| Ventas y devoluciones | Descuento, ITBMS y total calculados por el backend; nunca se vende sin stock; devoluciones totales o parciales |
+| Promociones | Por temporada o categoría, sin bajar del costo |
+| Inventario | Ajustes y un movimiento con usuario y motivo por cada cambio de stock |
+| Alertas y reportes | Aviso de stock bajo por correo con n8n; ventas por día, ganancia, más vendidos y valor del inventario |
+| Asistente de IA | Responde preguntas del administrador con Ollama, que consulta la base por un servidor MCP de solo lectura |
+
+El vendedor nunca recibe costos ni entra a compras, ajustes, reportes, alertas o asistente. El contrato de la API está en [`specs/api.md`](specs/api.md).
+
+**Limitación conocida:** el texto que redacta el modelo local puede equivocarse, sobre todo al sumar o contar. La pantalla muestra junto a la respuesta los datos reales que devolvió la base, que son los que valen.
+
+## Entregables
+
+| Pide el enunciado | Dónde está |
+|---|---|
+| Repositorio, issues, commits y PRs | [GitHub](https://github.com/CesarGarcia08/inventarioVentas): una rama y un PR por issue; los commits de agentes llevan `Co-Authored-By` |
+| Pruebas automatizadas y unitarias | `backend/tests/`, `mcp_server/tests/`, `frontend/src/` y `frontend/e2e/`; corren en [GitHub Actions](.github/workflows/ci.yml), salvo las de navegador |
+| Historial de cambios | [`CHANGELOG.md`](CHANGELOG.md) |
+| Modelo de datos | [`specs/data-model.md`](specs/data-model.md) |
+| Arquitectura | [Original](docs/arquitectura-original.jpg) y [final](specs/architecture.md) |
+| AI Development Log | [`docs/ai-log.md`](docs/ai-log.md) |
+| Specs | [Outcome](specs/outcome.md), [reglas](specs/business-rules.md), [API](specs/api.md), [criterios de aceptación](specs/acceptance-criteria.md) y [decisiones](docs/decisions.md) |
+| Presentación | [Láminas](docs/presentacion/Percha_presentacion.pptx) y [guion](docs/presentacion/guion.md) |
+
+Para ver el sistema con datos: [Configuración](#configuración), [Backend](#backend), [Preparar la demostración](#preparar-la-demostración) y [Frontend](#frontend).
 
 ## Requisitos
 
